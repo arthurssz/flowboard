@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   collaborationError,
@@ -76,4 +77,15 @@ test('erros de convite distinguem retry transitório de definitivo', () => {
     friendlyCollaborationError(new Error('invite email mismatch'), 'fallback'),
     /outro e-mail/,
   );
+});
+
+test('criação de quadro não usa RETURNING antes da membership existir', () => {
+  const cloud = readFileSync(new URL('./cloud.ts', import.meta.url), 'utf8');
+  const insert = cloud.slice(
+    cloud.indexOf('export async function insertCloudBoard'),
+    cloud.indexOf('/**\n * Salva o quadro'),
+  );
+  assert.match(insert, /\.insert\(\{/);
+  assert.doesNotMatch(insert, /\.insert\(\{[\s\S]*?\}\)\s*\.select/);
+  assert.match(insert, /\.select\('version'\)[\s\S]*\.eq\('id', board\.id\)/);
 });

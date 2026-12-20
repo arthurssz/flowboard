@@ -107,17 +107,23 @@ export async function insertCloudBoard(
   board: Board,
   ownerId: string,
 ): Promise<number> {
-  const { data, error } = await supabase
-    .from('boards')
-    .insert({
-      id: board.id,
-      owner_id: ownerId,
-      title: board.title,
-      document: documentFromBoard(board),
-    })
-    .select('version')
-    .single();
+  // Não usar RETURNING aqui: a policy de leitura exige membership, que só
+  // é criada pelo trigger AFTER INSERT. Com .select() no insert, o
+  // Postgres checa a visibilidade antes da membership existir e rejeita
+  // a criação com RLS 42501. Inserimos e só então lemos a versão.
+  const { error } = await supabase.from('boards').insert({
+    id: board.id,
+    owner_id: ownerId,
+    title: board.title,
+    document: documentFromBoard(board),
+  });
   if (error) throw error;
+  const { data, error: versionError } = await supabase
+    .from('boards')
+    .select('version')
+    .eq('id', board.id)
+    .single();
+  if (versionError) throw versionError;
   return (data as { version: number }).version;
 }
 
