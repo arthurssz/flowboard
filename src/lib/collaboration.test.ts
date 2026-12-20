@@ -9,6 +9,7 @@ import {
   collaborationReady,
   friendlyCollaborationError,
   inviteDisplayStatus,
+  inviteTokenFromRpc,
   isRetryableInviteError,
   isValidEmail,
   mapActivityRow,
@@ -112,6 +113,16 @@ test('token de convite é extraído de link, hash e valor cru', () => {
     `https://exemplo.com/?invite=${token}`,
   );
   assert.throws(() => buildInviteLink('https://exemplo.com', '/', 'x'));
+  // Contrato RPC: só hex64 exato vira link; valor mais longo,
+  // URL ou hash com prefixo nunca é recortado para 64 caracteres.
+  assert.equal(inviteTokenFromRpc(token), token);
+  assert.equal(inviteTokenFromRpc(token.toUpperCase()), token);
+  assert.equal(inviteTokenFromRpc(token + 'ab'), null);
+  assert.equal(inviteTokenFromRpc(`https://exemplo.com/?invite=${token}`), null);
+  assert.equal(inviteTokenFromRpc(undefined), null);
+  assert.equal(extractInviteToken(token + 'ab'), null);
+  assert.equal(extractInviteToken(`texto ${token} texto`), null);
+  assert.throws(() => buildInviteLink('https://exemplo.com', '/', token + 'ab'));
 });
 
 test('erro de já membro não vira convite pendente duplicado', () => {

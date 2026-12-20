@@ -39,10 +39,24 @@ export function extractInviteToken(value: string | null | undefined): string | n
   } catch {
     // Valor mal codificado: segue com o texto cru.
   }
-  const match = decoded.match(/[0-9a-fA-F]{64}/);
-  if (!match) return null;
-  const token = match[0].toLowerCase();
-  return INVITE_TOKEN_RE.test(token) ? token : null;
+  // Ancorado: token cru exato ou valor do parâmetro invite=.
+  // Nunca recorta os primeiros 64 hex de um valor mais longo —
+  // foi assim que um valor fora do contrato virava link inválido.
+  const param = decoded.match(/[?&#]invite=([^&#\s]+)/i);
+  const candidate = (param ? param[1] : decoded).trim().toLowerCase();
+  return INVITE_TOKEN_RE.test(candidate) ? candidate : null;
+}
+
+/**
+ * Token retornado pela RPC create_board_invite (invite_token):
+ * precisa ser exatamente o hex de 64 caracteres cujo SHA-256 o
+ * servidor gravou. Qualquer outro formato é resposta inválida —
+ * nunca exibir link a partir de hash ou valor truncado/recortado.
+ */
+export function inviteTokenFromRpc(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const candidate = value.trim().toLowerCase();
+  return INVITE_TOKEN_RE.test(candidate) ? candidate : null;
 }
 
 export function buildInviteLink(
@@ -50,7 +64,7 @@ export function buildInviteLink(
   pathname: string,
   token: string,
 ): string {
-  const clean = extractInviteToken(token);
+  const clean = inviteTokenFromRpc(token);
   if (!clean) throw new Error('Resposta inválida ao criar convite.');
   return `${origin}${pathname}?invite=${encodeURIComponent(clean)}`;
 }

@@ -4,6 +4,7 @@ import type { RecoveryItem } from './recovery';
 import {
   buildInviteLink,
   extractInviteToken,
+  inviteTokenFromRpc,
   mapActivityRow,
   mapInviteRow,
   mapMemberRow,
@@ -263,8 +264,9 @@ export async function createInvite(
     | Record<string, unknown>
     | undefined;
   const invite = row ? mapInviteRow(row) : null;
-  const token =
-    typeof row?.token === 'string' ? extractInviteToken(row.token) : null;
+  // Contrato 0009: invite_token é o token em claro, retornado uma
+  // única vez; token_hash nunca sai do banco nem vira link.
+  const token = inviteTokenFromRpc(row?.invite_token);
   if (!invite || !token) throw new Error('Resposta inválida ao criar convite.');
   return {
     invite,
