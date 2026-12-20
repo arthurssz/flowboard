@@ -37,3 +37,14 @@ test('só service_role executa a retenção; app não recebe EXECUTE', () => {
   assert.match(migration, /pg_extension where extname = 'pg_cron'/);
   assert.doesNotMatch(migration, /create extension/i);
 });
+
+test('migration 0005 registra pg_cron e agendamento diário executados', () => {
+  const schedule = readFileSync(
+    new URL('../../supabase/migrations/0005_stage5_retention_schedule.sql', import.meta.url),
+    'utf8',
+  );
+  assert.match(schedule, /create extension if not exists pg_cron with schema pg_catalog/);
+  assert.match(schedule, /flowboard-retention-daily/);
+  assert.match(schedule, /'17 6 \* \* \*'/);
+  assert.match(schedule, /cleanup_flowboard_retention\(now\(\), 1000\)/);
+});

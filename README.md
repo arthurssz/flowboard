@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 colaboração com regressões reais de uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular, agendamento da retenção e matriz com duas contas continuam pendentes  
-**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 collaboration has real one-account regressions but is **not proven** with two accounts/direct API · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel, retention scheduling and the two-account matrix remain pending
+**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 colaboração com regressões reais de uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular e matriz com duas contas continuam pendentes  
+**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 collaboration has real one-account regressions but is **not proven** with two accounts/direct API · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel and the two-account matrix remain pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -71,7 +71,7 @@ and accepted.
       (contraste AA, headings, alvos, foco, zoom/reflow) na versão local 0.5.0
 - [x] Migration `0004` de retenção: testada em Postgres descartável,
       autorizada e **aplicada** ao Supabase real; função só `service_role`,
-      mas `pg_cron` está ausente e o agendamento ainda não existe
+      e `pg_cron` 1.6.4 agendado diariamente às 03:17 America/Sao_Paulo (`0005`)
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 
@@ -297,8 +297,8 @@ Estado honesto em 20/12/2026:
   conta existem; a exclusão de uma conta real descartável ainda faz parte da
   matriz pendente.
 - A migration `0004` de retenção foi testada, autorizada e aplicada; a função
-  existe só para `service_role`, mas `pg_cron` está ausente no projeto, então
-  ainda não há execução automática agendada.
+  existe só para `service_role`; `pg_cron` 1.6.4 roda diariamente às 03:17
+  America/Sao_Paulo pelo job `flowboard-retention-daily` (`0005`).
 - Ainda faltam canal público do titular/segurança, revisão jurídica/papéis,
   backup restaurável no plano gratuito, exercício do plano de incidentes e
   auditoria de dependências quando o registro permitir (`npm audit` retornou
@@ -317,8 +317,7 @@ This public repository must not contain passwords, private keys, tokens or
 personal data. The Supabase anon/publishable key is public by design; data
 protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`, `0003` and retention `0004` were tested, authorized and
 applied to the real project, but collaboration/RLS are still not proven with
-two real accounts and direct API calls. Retention scheduling is still pending
-because `pg_cron` is absent.
+two real accounts and direct API calls. Retention runs daily at 03:17 America/Sao_Paulo via `pg_cron` (`0005`).
 Do not open the app to other people before the two-account/API matrix, a
 public contact channel and final acceptance.
 

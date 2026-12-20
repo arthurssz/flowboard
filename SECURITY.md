@@ -33,7 +33,7 @@ terceiros em issues públicas.
 - Exportação JSON e importação como cópias validadas existem; importação
   real no aparelho e backup restaurável do banco continuam pendentes.
 - A migration `0004` de retenção foi aplicada e verificada, só para
-  `service_role`; sem `pg_cron`, ainda não há agendamento automático. Canal
+  `service_role`; `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo. Canal
   do titular/segurança continua pendente antes de abertura pública.
 - A versão 0.5.0 adiciona E2E leve do demo, verificação de links/docs e
   correções estáticas de acessibilidade, publicada e verificada no app real.

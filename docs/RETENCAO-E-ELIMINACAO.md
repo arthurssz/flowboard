@@ -24,8 +24,8 @@ publicados pelo mantenedor.
 | Perfil e login Google/Supabase Auth | Supabase | Enquanto a conta existir | Apagar na exclusão da conta; revisar contas inativas somente com regra pública e aviso prévio |
 | Quadros próprios, listas, cartões, comentários e automações | Supabase | Enquanto o quadro/conta existir | Apagar com o quadro ou com a conta do dono |
 | Participações e papéis | Supabase | Enquanto a pessoa participar do quadro | Remover ao sair, ser removida, excluir a conta ou excluir o quadro |
-| Convites pendentes | Supabase | Até aceite, recusa, revogação ou expiração | Eliminar registros finalizados após 90 dias pela função da `0004` aplicada; agendamento automático ainda não existe porque `pg_cron` está ausente |
-| Histórico de atividades | Supabase | Enquanto o quadro existir | Eliminar após 365 dias pela função da `0004` aplicada e verificada; sem `pg_cron`, ainda não há expurgo automático agendado |
+| Convites pendentes | Supabase | Até aceite, recusa, revogação ou expiração | Eliminar registros finalizados após 90 dias pela função da `0004` aplicada; agendamento diário ativo via `pg_cron` às 03:17 America/Sao_Paulo |
+| Histórico de atividades | Supabase | Enquanto o quadro existir | Eliminar após 365 dias pela função da `0004` aplicada e verificada; expurgo diário ativo via `pg_cron` às 03:17 America/Sao_Paulo |
 | Autoria em quadros de terceiros | Supabase/documento do quadro | Anonimizada como “Conta excluída” na exclusão da conta | Manter somente o conteúdo necessário ao histórico do quadro, sem reidentificar a pessoa |
 | Fila de sincronização, recuperação, demo e Pomodoro | Navegador/aparelho | Até sincronizar, apagar dados do demo/site ou o navegador limpar o armazenamento | Manter controles locais de exportação/apagamento e mensagens claras de pendência |
 | Cache do PWA | Navegador/aparelho | Conforme service worker e navegador | Não cachear respostas autenticadas da API; revisar a cada mudança de cache |
@@ -52,8 +52,9 @@ publicados pelo mantenedor.
 1. Canal público do titular e responsável/encarregado não definidos.
 2. Rotina de retenção provada em Postgres descartável e aplicada ao banco
    real (migration `0004`: convites finalizados após 90 dias, atividades após
-   365 dias, só `service_role`), com contagens preservadas; `pg_cron` está
-   ausente, então falta definir/instalar agendamento. Contas inativas e
+   365 dias, só `service_role`), com contagens preservadas; `pg_cron` 1.6.4
+   foi instalado e agenda diariamente às 03:17 America/Sao_Paulo. Contas
+   inativas e
    exportações do usuário seguem sem rotina.
 3. Sem inventário fechado de logs, backups e prazos dos provedores. O plano
    gratuito atual do Supabase não oferece backup restaurável contratado.

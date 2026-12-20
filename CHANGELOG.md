@@ -41,7 +41,7 @@ dentro do escopo de portfólio do projeto.
 
 - A `0004` de retenção foi testada, autorizada e aplicada ao Supabase real
   com contagens preservadas e função só para `service_role`; `pg_cron` está
-  ausente, então o agendamento automático ainda não existe.
+  instalado e agendado diariamente às 03:17 America/Sao_Paulo (`0005`).
 - Colaboração/RLS continuam sem prova com duas contas/API direta; canal do
   titular/segurança continua pendente.
 
