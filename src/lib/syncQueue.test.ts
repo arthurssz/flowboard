@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  completeSyncUpsert,
   confirmOwnInsertInQueue,
   decideRealtimeBoard,
   dueSyncItems,
   enqueueSync,
   loadSyncQueue,
+  markSyncConflict,
   markSyncFailure,
   parseSyncQueue,
   saveSyncQueue,
@@ -199,4 +201,58 @@ test('echo de criação não mascara conflito real', () => {
     decideRealtimeBoard({ ...base, knownVersion: 1 }),
     'ignore-stale',
   );
+});
+
+test('atividades sobrevivem ao upsert e são enviadas depois dele', () => {
+  let queue: SyncQueueItem[] = [];
+  queue = enqueueSync(queue, upsert(4, 'Editor criou'), 100);
+  for (const [index, type] of ['card_created', 'card_commented', 'card_moved'].entries()) {
+    queue = enqueueSync(queue, {
+      userId: 'u1', boardId: 'b1', kind: 'activity',
+      activity: { type, message: type }, expectedVersion: 4,
+    }, 200 + index);
+  }
+  // Mesmo se a atividade entrou antes no relógio, documento vai primeiro.
+  assert.deepEqual(
+    dueSyncItems(queue, 'u1', 1_000).map((item) => item.kind),
+    ['upsert', 'activity', 'activity', 'activity'],
+  );
+
+  const upsertItem = queue.find((item) => item.kind === 'upsert')!;
+  queue = completeSyncUpsert(queue, 'u1', 'b1', upsertItem.id, 500);
+  assert.deepEqual(
+    queue.map((item) => item.activity?.type),
+    ['card_created', 'card_commented', 'card_moved'],
+  );
+  assert.ok(queue.every((item) => item.nextAttemptAt <= 500));
+
+  // Logout/reload: fila persistida mantém atividades vinculadas à conta.
+  const restored = parseSyncQueue(serializeSyncQueue(queue)).queue;
+  assert.equal(restored.length, 3);
+  assert.ok(restored.every((item) => item.userId === 'u1' && item.kind === 'activity'));
+});
+
+test('falha e conflito do documento não consomem nem bloqueiam atividades', () => {
+  let queue = enqueueSync([], upsert(2), 100);
+  queue = enqueueSync(queue, {
+    userId: 'u1', boardId: 'b1', kind: 'activity',
+    activity: { type: 'card_commented', message: 'comentou' }, expectedVersion: 2,
+  }, 200);
+  const upsertItem = queue.find((item) => item.kind === 'upsert')!;
+  const activityItem = queue.find((item) => item.kind === 'activity')!;
+
+  queue = markSyncFailure(queue, 'u1', 'b1', new Error('offline'), 1_000, upsertItem.id);
+  assert.equal(queue.find((item) => item.id === upsertItem.id)?.attempts, 1);
+  assert.equal(queue.find((item) => item.id === activityItem.id)?.attempts, 0);
+  assert.equal(queue.find((item) => item.id === activityItem.id)?.nextAttemptAt, 200);
+
+  queue = markSyncConflict(queue, 'u1', 'b1', 2_000);
+  assert.equal(queue.find((item) => item.id === upsertItem.id)?.blockedByConflict, true);
+  assert.equal(queue.find((item) => item.id === activityItem.id)?.blockedByConflict, false);
+
+  // Excluir o quadro cancela documento e atividades impossíveis de registrar.
+  queue = enqueueSync(queue, {
+    userId: 'u1', boardId: 'b1', kind: 'delete', expectedVersion: 2,
+  }, 3_000);
+  assert.deepEqual(queue.map((item) => item.kind), ['delete']);
 });

@@ -41,6 +41,7 @@ import {
   type SyncState,
 } from '../lib/recovery';
 import {
+  completeSyncUpsert,
   confirmOwnInsertInQueue,
   decideRealtimeBoard,
   dueSyncItems,
@@ -343,7 +344,7 @@ export function useCloudBoards(
         for (const item of due) {
           // Item pode ter sido coalescido/removido enquanto processávamos.
           const currentItem = queueRef.current.find(
-            (candidate) => candidate.userId === item.userId && candidate.boardId === item.boardId,
+            (candidate) => candidate.id === item.id && candidate.userId === item.userId,
           );
           if (!currentItem || currentItem.blockedByConflict) continue;
           savingRef.current.add(item.boardId);
@@ -353,7 +354,7 @@ export function useCloudBoards(
                 (candidate) =>
                   candidate.userId === current.id &&
                   candidate.boardId === item.boardId &&
-                  candidate.kind === 'upsert',
+                  candidate.kind !== 'activity',
               );
               if (boardPending) continue;
               if (!currentItem.activity) throw new Error('Atividade pendente sem conteúdo.');
@@ -409,7 +410,10 @@ export function useCloudBoards(
 
               versionsRef.current[item.boardId] = newVersion;
               const latestItem = queueRef.current.find(
-                (candidate) => candidate.userId === current.id && candidate.boardId === item.boardId,
+                (candidate) =>
+                  candidate.userId === current.id &&
+                  candidate.boardId === item.boardId &&
+                  candidate.kind === 'upsert',
               );
               if (latestItem?.kind === 'upsert' && latestItem.board !== board) {
                 // Edição nova chegou durante o salvamento: mantém na fila
@@ -423,8 +427,24 @@ export function useCloudBoards(
                 );
                 scheduleFlush(0);
               } else if (latestItem) {
-                persistQueue(removeSyncItem(queueRef.current, current.id, item.boardId));
+                const remaining = completeSyncUpsert(
+                  queueRef.current,
+                  current.id,
+                  item.boardId,
+                  latestItem.id,
+                );
+                persistQueue(remaining);
                 dirtyRef.current.delete(item.boardId);
+                if (
+                  remaining.some(
+                    (candidate) =>
+                      candidate.userId === current.id &&
+                      candidate.boardId === item.boardId &&
+                      candidate.kind === 'activity',
+                  )
+                ) {
+                  scheduleFlush(0);
+                }
               }
             }
             setSyncError(null);
@@ -444,7 +464,7 @@ export function useCloudBoards(
                         }
                       : candidate,
                   )
-                : markSyncFailure(queueRef.current, current.id, item.boardId, error),
+                : markSyncFailure(queueRef.current, current.id, item.boardId, error, Date.now(), currentItem.id),
             );
             setSyncError(message);
             showToast(
@@ -917,7 +937,10 @@ export function useCloudBoards(
       );
       setBoards(boardsRef.current);
       const queued = queueRef.current.find(
-        (item) => item.userId === userRef.current?.id && item.boardId === boardId,
+        (item) =>
+          item.userId === userRef.current?.id &&
+          item.boardId === boardId &&
+          item.kind === 'upsert',
       );
       enqueueBoard(
         nextBoard,
@@ -1058,14 +1081,22 @@ export function useCloudBoards(
         persistQueue(
           queueRef.current.map((item) =>
             item.userId === current.id && item.boardId === boardId
-              ? {
-                  ...item,
-                  expectedVersion: conflict.remoteVersion,
-                  blockedByConflict: false,
-                  attempts: 0,
-                  nextAttemptAt: Date.now(),
-                  lastError: undefined,
-                }
+              ? item.kind === 'activity'
+                ? {
+                    ...item,
+                    blockedByConflict: false,
+                    nextAttemptAt: Date.now(),
+                    updatedAt: Date.now(),
+                    lastError: undefined,
+                  }
+                : {
+                    ...item,
+                    expectedVersion: conflict.remoteVersion,
+                    blockedByConflict: false,
+                    attempts: 0,
+                    nextAttemptAt: Date.now(),
+                    lastError: undefined,
+                  }
               : item,
           ),
         );

@@ -48,7 +48,19 @@ export function enqueueSync(
           candidate.boardId === item.boardId &&
           candidate.kind !== 'activity',
       );
-  const rest = queue.filter((candidate) => candidate !== existing);
+  // Excluir o quadro cancela também atividades ainda não enviadas:
+  // depois da exclusão elas não poderiam ser registradas e não devem
+  // ressuscitar nem ficar tentando para sempre.
+  const rest = queue.filter(
+    (candidate) =>
+      candidate !== existing &&
+      !(
+        item.kind === 'delete' &&
+        candidate.userId === item.userId &&
+        candidate.boardId === item.boardId &&
+        candidate.kind === 'activity'
+      ),
+  );
 
   if (
     existing?.kind === 'upsert' &&
@@ -83,8 +95,48 @@ export function removeSyncItem(
   queue: SyncQueueItem[],
   userId: string,
   boardId: string,
+  options: { kind?: SyncOperationKind; id?: string } = {},
 ): SyncQueueItem[] {
-  return queue.filter((item) => item.userId !== userId || item.boardId !== boardId);
+  return queue.filter(
+    (item) =>
+      item.userId !== userId ||
+      item.boardId !== boardId ||
+      (options.kind !== undefined && item.kind !== options.kind) ||
+      (options.id !== undefined && item.id !== options.id),
+  );
+}
+
+/**
+ * Conclui somente o upsert confirmado e libera as atividades do mesmo
+ * quadro para envio em seguida. Atividades são itens independentes:
+ * removê-las junto com o documento foi a causa de comentários/movimentos
+ * salvos sem aparecer em Atividades.
+ */
+export function completeSyncUpsert(
+  queue: SyncQueueItem[],
+  userId: string,
+  boardId: string,
+  upsertId: string,
+  now = Date.now(),
+): SyncQueueItem[] {
+  return queue
+    .filter(
+      (item) =>
+        !(
+          item.userId === userId &&
+          item.boardId === boardId &&
+          item.kind === 'upsert' &&
+          item.id === upsertId
+        ),
+    )
+    .map((item) =>
+      item.userId === userId &&
+      item.boardId === boardId &&
+      item.kind === 'activity' &&
+      !item.blockedByConflict
+        ? { ...item, nextAttemptAt: Math.min(item.nextAttemptAt, now), updatedAt: now }
+        : item,
+    );
 }
 
 export type RealtimeBoardDecision =
@@ -170,9 +222,14 @@ export function markSyncFailure(
   boardId: string,
   error: unknown,
   now = Date.now(),
+  itemId?: string,
 ): SyncQueueItem[] {
   return queue.map((item) => {
-    if (item.userId !== userId || item.boardId !== boardId) return item;
+    if (
+      item.userId !== userId ||
+      item.boardId !== boardId ||
+      (itemId !== undefined ? item.id !== itemId : item.kind === 'activity')
+    ) return item;
     const attempts = item.attempts + 1;
     return {
       ...item,
@@ -190,8 +247,11 @@ export function markSyncConflict(
   boardId: string,
   now = Date.now(),
 ): SyncQueueItem[] {
+  // Só o documento fica bloqueado. Atividades sobrevivem ao conflito e
+  // são enviadas depois que a pessoa escolhe manter a versão local;
+  // descartar a versão local remove a fila inteira explicitamente.
   return queue.map((item) =>
-    item.userId === userId && item.boardId === boardId
+    item.userId === userId && item.boardId === boardId && item.kind !== 'activity'
       ? { ...item, blockedByConflict: true, updatedAt: now, lastError: 'Conflito de versão.' }
       : item,
   );
@@ -203,12 +263,19 @@ export function dueSyncItems(
   now = Date.now(),
   force = false,
 ): SyncQueueItem[] {
-  return queue.filter(
-    (item) =>
-      item.userId === userId &&
-      !item.blockedByConflict &&
-      (force || item.nextAttemptAt <= now),
-  );
+  return queue
+    .filter(
+      (item) =>
+        item.userId === userId &&
+        !item.blockedByConflict &&
+        (force || item.nextAttemptAt <= now),
+    )
+    .sort((a, b) => {
+      // Documento antes da atividade que o descreve; dentro do mesmo
+      // tipo, preserva a ordem de criação.
+      const rank = (item: SyncQueueItem) => (item.kind === 'activity' ? 1 : 0);
+      return rank(a) - rank(b) || a.createdAt - b.createdAt;
+    });
 }
 
 export function serializeSyncQueue(queue: SyncQueueItem[]): string {
