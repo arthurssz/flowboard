@@ -131,8 +131,10 @@ and accepted.
 - [x] Pomodoro com presets 15/5, 25/5, 50/10 e tempos personalizados,
       pausa curta/longa e início a partir de um cartão
 - [x] Manifest, ícones e service worker do PWA publicados
-- [ ] Instalação no Android e abertura offline desde a primeira visita
-      ainda precisam de teste real
+- [x] PWA instalado pelo Chrome no Android em 20/12/2026: abertura
+      standalone sem barra do navegador, reabertura em modo avião,
+      criação offline do cartão “Teste offline”, sincronização ao
+      reconectar e persistência após reabrir
 - [x] Testes automatizados locais e regressões reais descartáveis do P0.1/P0.2; P0.3 adiciona exportação, páginas legais, headers e exclusão completa testada em Postgres descartável; migration `0003` autorizada, testada e aplicada ao Supabase real em 20/12/2026
 - [x] Importação de backup JSON como cópias novas validadas, sem sobrescrever
       quadros; “mover cartão para…” acessível; desfazer exclusão de
@@ -217,9 +219,12 @@ APIs nativas do Node.js; eles não são versionados e são recriados
 automaticamente antes de `dev`, `build` e `preview` (ou manualmente com
 `npm run generate:icons`). Depois de uma visita completa, o app shell tende a
 carregar offline e mostrar dados já disponíveis no aparelho; há página
-offline explícita e aviso de nova versão aguardando confirmação, mas isso
-ainda não foi comprovado em todos os cenários de primeira visita/atualização
-no aparelho real. O service worker cacheia apenas shell/páginas legais e
+offline explícita e aviso de nova versão aguardando confirmação. Em
+20/12/2026, Souza instalou o PWA pelo Chrome no Android, abriu em modo
+standalone sem barra do navegador, reabriu em modo avião, criou offline o
+cartão “Teste offline”, reconectou, sincronizou e confirmou a persistência
+após reabrir. O banner/fluxo de atualização ainda não foi provado nesse
+teste. O service worker cacheia apenas shell/páginas legais e
 assets estáticos da própria origem; não cacheia Supabase, autenticação,
 APIs, query strings ou tokens. Quadros da nuvem ainda precisam de conexão
 para sincronizar. No Perfil, um JSON exportado pelo FlowBoard pode ser
@@ -230,8 +235,11 @@ FlowBoard includes a manifest, icons and a custom service worker. Icon PNGs
 are generated locally by `scripts/generate-icons.mjs` using only native
 Node.js APIs; they are not committed and are recreated automatically before
 `dev`, `build` and `preview` (or manually with `npm run generate:icons`).
-After a complete visit, the app shell is expected to load offline; this
-has not yet been proven for every first-visit/update scenario. Only same-origin static
+After a complete visit, the app shell loads offline. On 2026-12-20, Souza
+installed the PWA from Chrome on Android, opened it standalone without the
+browser bar, reopened it in airplane mode, created the “Teste offline” card
+offline, reconnected, synced, and confirmed it persisted after reopening.
+The update banner/flow was not proven by that test. Only same-origin static
 assets are cached; Supabase, authentication, APIs and tokens are never cached.
 Cloud boards still need a connection to sync.
 
@@ -261,9 +269,10 @@ npm run preview   # serve o build localmente
 O E2E leve não usa Playwright nem instala navegador: ele serve `dist/` em
 `127.0.0.1`, busca shell/manifest/service worker/páginas públicas por HTTP e
 exercita seed/persistência/criar/mover/desfazer/exportar/importar com as
-mesmas funções do app. Ele **não** prova toque/drag visual, instalação PWA,
-TalkBack; colaboração principal foi provada separadamente no navegador real
-com duas contas, e itens de aparelho continuam dependendo de regressão real.
+mesmas funções do app. Ele **não** prova toque/drag visual nem TalkBack;
+instalação/offline do PWA foram provados separadamente no Android real em
+20/12/2026, colaboração principal foi provada no navegador real com duas
+contas, e TalkBack/fonte grande continuam dependendo de regressão real.
 
 ### Ativando o login com Google · Enabling Google sign-in
 
@@ -343,7 +352,7 @@ Cloudflare Pages serve o build estático e os headers de segurança.
 | Membros, convites e atividade relacionais | Papéis, expiração, revogação e histórico precisam de regras e consultas próprias no banco. | Mais schema/RPCs para manter e testar, especialmente RLS com duas contas. |
 | Demo e nuvem compartilham operações puras (`boardOps`) | Criar/mover/desfazer/automações se comportam igual nos dois modos. | A camada de store precisa traduzir persistência local e fila de sincronização sem vazar detalhes para as telas. |
 | Fila persistente de sincronização no aparelho | Edições sobrevivem a reload/offline temporário e podem ser reenviadas com retry. | Se o navegador apagar o armazenamento local antes do envio, a fila local se perde; conflito exige escolha da pessoa. |
-| PWA com service worker próprio e cache mínimo | Shell/páginas legais/assets funcionam melhor offline sem guardar dados da conta. | Instalação/atualização/offline ainda precisam de prova completa no Android real. |
+| PWA com service worker próprio e cache mínimo | Shell/páginas legais/assets funcionam melhor offline sem guardar dados da conta. | Instalação, standalone, offline, sincronização ao reconectar e persistência foram provados no Android real em 20/12/2026; banner/fluxo de atualização ainda falta provar. |
 | Importação sempre como cópias com ids novos | Restaurar backup nunca sobrescreve nem colide com quadros existentes. | Membros, convites, atividades e foco do arquivo não são recriados. |
 
 In English: board content is a versioned JSONB document for atomic saves and
@@ -367,8 +376,9 @@ métricas de usuários, desempenho ou adoção, que este projeto não afirma.
 - **E2E leve do demo com 56 verificações** (`npm run test:e2e`, sem
   Playwright): serve o build localmente e exercita shell/manifest/service
   worker/páginas públicas e o fluxo criar → mover → desfazer → exportar →
-  importar com as mesmas funções do app. Não prova toque/drag visual,
-  instalação PWA nem TalkBack.
+  importar com as mesmas funções do app. Não prova toque/drag visual nem
+  TalkBack; instalação/offline do PWA foram provados separadamente no
+  Android real em 20/12/2026.
 - **Lint** (`npm run lint`): typecheck TypeScript, varredura de segredos e
   verificação offline de links internos/documentação.
 - **CI** no GitHub Actions roda testes, typecheck, build, segredos e links a
@@ -434,9 +444,11 @@ abrir para outras pessoas, continuam pendentes — sem prazo prometido:
   preparada e testada com fixture sintética, mas o primeiro backup real e o
   restore real em alvo descartável foram adiados por decisão do projeto.
 - **Google em Testing** — o OAuth ainda não saiu do modo de teste controlado.
-- **PWA instalado e TalkBack reais** — instalação no Android, abertura
-  offline desde a primeira visita, atualização e leitura com TalkBack/fonte
-  grande ainda não foram provados no aparelho.
+- **Atualização do PWA e TalkBack reais** — instalação pelo Chrome,
+  abertura standalone, modo avião/offline, criação offline, sincronização
+  ao reconectar e persistência foram provados no Android em 20/12/2026.
+  Ainda faltam provar o banner/fluxo de atualização e leitura com
+  TalkBack/fonte grande no aparelho.
 - **Auditoria de dependências** — `npm audit` retornou 403 neste ambiente em
   20/12/2026; repetir quando o registro permitir.
 - **Revisão legal** — papéis formais de controlador/operador, revisão
@@ -475,7 +487,9 @@ launch, Google sign-in stays restricted, and no user metrics are claimed.
 Still pending before opening to other people, with no promised date: the
 first real backup/restore drill (deliberately deferred; the routine is
 prepared and synthetically tested), Google OAuth leaving Testing mode,
-installed-PWA/offline and TalkBack/large-text proof on a real device, the
+PWA update-banner/flow and TalkBack/large-text proof on a real device
+(installed-PWA standalone/offline creation, reconnect sync and persistence
+were proven on Android on 2026-12-20), the
 dependency audit (`npm audit` returned 403 in this environment on
 2026-12-20), formal legal review/roles and an incident-plan exercise, plus
 simultaneous-edit conflict in the UI and end-to-end deletion of a disposable

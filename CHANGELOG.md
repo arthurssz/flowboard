@@ -18,6 +18,11 @@ dentro do escopo de portfólio do projeto.
 - Souza aceitou a etapa em 20/12/2026 no escopo de portfólio fechado/uso
   pessoal. Aceite não significa abertura pública: Google continua em
   Testing e as pendências de abertura abaixo seguem abertas, sem prazo.
+- PWA provado no Android real em 20/12/2026: Souza instalou pelo Chrome,
+  abriu standalone sem barra do navegador, reabriu em modo avião, criou
+  offline o cartão “Teste offline”, reconectou, sincronizou e confirmou a
+  persistência após reabrir. Banner/fluxo de atualização não foi provado
+  nesse teste.
 
 ### Adicionado
 
@@ -85,8 +90,8 @@ dentro do escopo de portfólio do projeto.
 - Pendências apenas para uma futura abertura pública (a etapa aceita é
   portfólio fechado): backup real adiado por decisão do projeto (rotina
   preparada/testada sinteticamente; primeiro backup real e restore real em
-  alvo descartável por fazer), Google ainda em Testing, PWA
-  instalado/offline e TalkBack/fonte grande reais por provar, `npm audit`
+  alvo descartável por fazer), Google ainda em Testing, banner/fluxo de
+  atualização do PWA e TalkBack/fonte grande reais por provar, `npm audit`
   retornando 403 neste ambiente, revisão legal/papéis e exercício de
   incidentes, conflito simultâneo na UI e exclusão de conta real
   descartável. Não abrir ao público antes disso.
@@ -111,7 +116,10 @@ dentro do escopo de portfólio do projeto.
 
 - Google OAuth em modo Testing/controlado.
 - Na época da 0.4.0, colaboração ainda não estava comprovada com duas contas/API direta (provada depois, na matriz principal de 20/12/2026).
-- Instalação/offline/atualização do PWA e importação real no aparelho ainda
-  sem prova completa.
+- Na época da 0.4.0, instalação/offline/atualização do PWA e importação
+  real no aparelho ainda não tinham prova completa. Instalação,
+  standalone, offline, sincronização ao reconectar e persistência foram
+  provados depois, em 20/12/2026; atualização e importação real seguem
+  sem essa prova.
 - Retenção automática, canal do titular, backup restaurável e auditoria de
   dependências pendentes.

@@ -66,7 +66,11 @@ implementação.
 - [x] README em português e inglês; roadmap e guia Supabase em português
 - [x] Publicação da demo no Cloudflare Pages
 - [x] Login real no celular testado em modo controlado
-- [ ] Instalação do PWA no Android, abertura offline e atualização testadas
+- [x] PWA instalado pelo Chrome no Android e testado em 20/12/2026:
+      abertura standalone sem barra do navegador, reabertura em modo
+      avião, criação offline do cartão “Teste offline”, sincronização ao
+      reconectar e persistência após reabrir
+- [ ] Banner/fluxo de atualização do PWA testado no Android real
 - [ ] Logout/login e demo em contexto limpo retestados
 
 ## Etapa 5 — Revisão, segurança e correções 🔎
@@ -83,12 +87,12 @@ implementação.
       como Editor e reuso negado após `0008`/`0009` + service worker v6;
       QA limpo, restando só o quadro **Teste**. Conflito simultâneo na UI
       continua pendente
-- [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
+- [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, com queda real de rede provada no PWA instalado em 20/12/2026 (modo avião, criação offline, sincronização ao reconectar e persistência)
 - [x] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites básicos e atividade de revogação da `0003` testados em descartável e aplicados ao real
 - [x] Revisar convites, exposição de e-mail e aceite explícito — membros sem e-mail e aceite explícito provados com duas contas; P0.3 remove link ao revogar e `0003` registra revogação; casos de borda do convite provados acima
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção e migration `0004` testada/autorizada/aplicada com contagens preservadas, desfazer exclusão de cartão/lista por 10s; agendamento diário via `pg_cron` ativo
 - [x] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal público flowboard.contato@gmail.com para privacidade/LGPD, segurança e suporte, monitorado pelo responsável do projeto
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Rotina gratuita de backup/restauração preparada localmente (`pg_dump` custom criptografável, manifesto/checksum, restore só em alvo descartável, workflow opcional e runbook) e testada com fixture sintética, sem backup real/workflow habilitado. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, responsável jurídico formal, primeiro backup real + restore real descartável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Rotina gratuita de backup/restauração preparada localmente (`pg_dump` custom criptografável, manifesto/checksum, restore só em alvo descartável, workflow opcional e runbook) e testada com fixture sintética, sem backup real/workflow habilitado. Instalação/offline do PWA foram provados no Android em 20/12/2026; falta provar banner/fluxo de atualização, importação no aparelho, TalkBack/fonte grande reais, responsável jurídico formal, primeiro backup real + restore real descartável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
 - [ ] Só abrir para outras pessoas depois das pendências
       operacionais/jurídicas e do Google fora de Testing (o aceite da etapa
       como portfólio fechado já ocorreu; abertura pública é decisão futura)
@@ -114,8 +118,11 @@ implementação.
       restore real em alvo descartável; rotina já preparada e testada
       sinteticamente
 - [ ] Google OAuth fora de Testing
-- [ ] PWA instalado/offline/atualização e TalkBack/fonte grande provados no
-      Android real
+- [x] PWA instalado/offline provado no Android real em 20/12/2026
+      (Chrome, standalone, modo avião, criação offline, sincronização ao
+      reconectar e persistência)
+- [ ] Banner/fluxo de atualização do PWA e TalkBack/fonte grande provados
+      no Android real
 - [ ] Auditoria de dependências (`npm audit` retornou 403 neste ambiente em
       20/12/2026)
 - [ ] Revisão legal: papéis formais, textos e exercício do plano de
