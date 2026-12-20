@@ -41,6 +41,8 @@ import {
   type SyncState,
 } from '../lib/recovery';
 import {
+  confirmOwnInsertInQueue,
+  decideRealtimeBoard,
   dueSyncItems,
   enqueueSync,
   loadSyncQueue,
@@ -742,13 +744,24 @@ export function useCloudBoards(
               return;
             }
             const row = payload.new as CloudBoardRow;
-            if (
-              queueRef.current.some(
-                (item) => item.userId === user.id && item.boardId === row.id && item.kind === 'delete',
-              )
-            ) return;
+            const pending = queueRef.current.find(
+              (item) =>
+                item.userId === user.id &&
+                item.boardId === row.id &&
+                item.kind !== 'activity',
+            );
             const knownVersion = versionsRef.current[row.id];
-            if (knownVersion !== undefined && row.version <= knownVersion) return;
+            const decision = decideRealtimeBoard({
+              eventType: payload.eventType,
+              userId: user.id,
+              remoteOwnerId: row.owner_id,
+              remoteVersion: row.version,
+              knownVersion,
+              dirty: dirtyRef.current.has(row.id),
+              hasConflict: Boolean(conflictsRef.current[row.id]),
+              pending,
+            });
+            if (decision === 'ignore-stale' || decision === 'ignore-pending-delete') return;
             const parsed = parseCloudBoardRow(row);
             if (!parsed.board) {
               if (parsed.recoveryItem) {
@@ -761,7 +774,25 @@ export function useCloudBoards(
               return;
             }
             const remote = parsed.board;
-            if (dirtyRef.current.has(row.id)) {
+            if (decision === 'confirm-own-insert') {
+              // Echo do próprio INSERT: confirma a base sem apagar a
+              // edição local mais recente nem abrir falso conflito. A
+              // fila é rebasada para salvar sobre a versão confirmada.
+              versionsRef.current[row.id] = row.version;
+              if (!rolesRef.current[row.id]) {
+                rolesRef.current = { ...rolesRef.current, [row.id]: 'owner' };
+                setRoles(rolesRef.current);
+              }
+              persistQueue(
+                confirmOwnInsertInQueue(queueRef.current, user.id, row.id, row.version),
+              );
+              // Se o insert ainda está em andamento, a conclusão do
+              // flush já rebasa/remove a fila; não cancelar timers de
+              // retry de outros itens só por causa do echo.
+              if (!savingRef.current.has(row.id)) void flushQueue(false);
+              return;
+            }
+            if (decision === 'conflict') {
               // Edição local em andamento: guarda para o aviso de
               // conflito em vez de apagar o que está sendo digitado.
               setConflicts((current) => ({

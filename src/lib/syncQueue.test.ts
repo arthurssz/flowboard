@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  confirmOwnInsertInQueue,
+  decideRealtimeBoard,
   dueSyncItems,
   enqueueSync,
   loadSyncQueue,
@@ -108,4 +110,93 @@ test('atividades pendentes não coalescem com o quadro', () => {
   assert.equal(queue.length, 2);
   assert.equal(queue.find((item) => item.kind === 'upsert')?.board?.title, 'Editado');
   assert.equal(parseSyncQueue(serializeSyncQueue(queue)).queue.length, 2);
+});
+
+
+test('echo realtime do próprio INSERT confirma base sem falso conflito', () => {
+  // Cenário real: criar quadro e adicionar cartão rápido antes de a
+  // versão da criação ser conhecida localmente.
+  let queue = enqueueSync([], upsert(null, 'QA duas contas'), 100);
+  queue = enqueueSync(queue, upsert(null, 'QA duas contas com cartão'), 150);
+  const pending = queue[0];
+  assert.equal(pending.expectedVersion, null);
+
+  const decision = decideRealtimeBoard({
+    eventType: 'INSERT',
+    userId: 'u1',
+    remoteOwnerId: 'u1',
+    remoteVersion: 1,
+    knownVersion: undefined,
+    dirty: true,
+    hasConflict: false,
+    pending,
+  });
+  assert.equal(decision, 'confirm-own-insert');
+
+  queue = confirmOwnInsertInQueue(queue, 'u1', 'b1', 1, 200);
+  assert.equal(queue[0].expectedVersion, 1);
+  assert.equal(queue[0].board?.title, 'QA duas contas com cartão');
+  assert.equal(queue[0].blockedByConflict, false);
+  assert.equal(queue[0].nextAttemptAt, 200);
+
+  // Edição posterior coalesce mantendo a versão confirmada como base.
+  queue = enqueueSync(queue, upsert(99, 'Editado depois'), 300);
+  assert.equal(queue[0].expectedVersion, 1);
+  assert.equal(queue[0].board?.title, 'Editado depois');
+});
+
+test('echo de criação não mascara conflito real', () => {
+  const pending = enqueueSync([], upsert(null), 100)[0];
+  const base = {
+    eventType: 'INSERT',
+    userId: 'u1',
+    remoteOwnerId: 'u1',
+    remoteVersion: 1,
+    knownVersion: undefined,
+    dirty: true,
+    hasConflict: false,
+    pending,
+  };
+  // Outra pessoa já salvou depois da criação: versão divergente.
+  assert.equal(
+    decideRealtimeBoard({ ...base, eventType: 'UPDATE', remoteVersion: 2 }),
+    'conflict',
+  );
+  // Mesmo id, mas dono diferente não é echo próprio.
+  assert.equal(
+    decideRealtimeBoard({ ...base, remoteOwnerId: 'u2' }),
+    'conflict',
+  );
+  // Conflito já aberto nunca é limpo por um echo tardio.
+  assert.equal(
+    decideRealtimeBoard({ ...base, hasConflict: true }),
+    'conflict',
+  );
+  // Edição remota sobre versão conhecida com dirty continua conflito;
+  // sem dirty aplica; versão já conhecida é ignorada.
+  assert.equal(
+    decideRealtimeBoard({
+      ...base,
+      eventType: 'UPDATE',
+      remoteVersion: 4,
+      knownVersion: 3,
+      pending: { kind: 'upsert', expectedVersion: 3 },
+    }),
+    'conflict',
+  );
+  assert.equal(
+    decideRealtimeBoard({
+      ...base,
+      eventType: 'UPDATE',
+      remoteVersion: 4,
+      knownVersion: 3,
+      dirty: false,
+      pending: undefined,
+    }),
+    'apply',
+  );
+  assert.equal(
+    decideRealtimeBoard({ ...base, knownVersion: 1 }),
+    'ignore-stale',
+  );
 });

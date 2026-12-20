@@ -87,6 +87,83 @@ export function removeSyncItem(
   return queue.filter((item) => item.userId !== userId || item.boardId !== boardId);
 }
 
+export type RealtimeBoardDecision =
+  | 'ignore-stale'
+  | 'ignore-pending-delete'
+  | 'confirm-own-insert'
+  | 'conflict'
+  | 'apply';
+
+/**
+ * Decide o que fazer com um quadro recebido pelo Realtime.
+ *
+ * O INSERT da própria criação pode voltar pelo Realtime antes de a
+ * resposta do insert/leitura de versão terminar. Nesse instante ainda
+ * não há versão conhecida e o quadro está dirty (ex.: cartão adicionado
+ * logo após criar), mas não é edição concorrente: é a confirmação da
+ * base. Só tratamos como echo próprio quando todas as condições batem:
+ * evento INSERT, versão inicial 1, dono é a própria pessoa, há upsert
+ * pendente com expectedVersion null e não há conflito já aberto.
+ * Versão maior que 1, dono diferente ou conflito existente continuam
+ * sendo conflito real e nunca são mascarados.
+ */
+export function decideRealtimeBoard(input: {
+  eventType: string;
+  userId: string;
+  remoteOwnerId: string;
+  remoteVersion: number;
+  knownVersion: number | undefined;
+  dirty: boolean;
+  hasConflict: boolean;
+  pending: Pick<SyncQueueItem, 'kind' | 'expectedVersion' | 'blockedByConflict'> | undefined;
+}): RealtimeBoardDecision {
+  if (input.pending?.kind === 'delete') return 'ignore-pending-delete';
+  if (input.knownVersion !== undefined && input.remoteVersion <= input.knownVersion) {
+    return 'ignore-stale';
+  }
+  if (input.pending?.kind === 'upsert' && input.pending.expectedVersion === null) {
+    const ownInsertEcho =
+      input.eventType === 'INSERT' &&
+      input.remoteVersion === 1 &&
+      input.remoteOwnerId === input.userId &&
+      !input.pending.blockedByConflict &&
+      !input.hasConflict;
+    return ownInsertEcho ? 'confirm-own-insert' : 'conflict';
+  }
+  return input.dirty ? 'conflict' : 'apply';
+}
+
+/**
+ * Rebasa a criação pendente para a versão confirmada pelo echo próprio.
+ * A edição local mais recente (ex.: cartão rápido) continua na fila e
+ * passa a salvar como update sobre essa versão, em vez de tentar outro
+ * insert ou abrir conflito.
+ */
+export function confirmOwnInsertInQueue(
+  queue: SyncQueueItem[],
+  userId: string,
+  boardId: string,
+  remoteVersion: number,
+  now = Date.now(),
+): SyncQueueItem[] {
+  return queue.map((item) =>
+    item.userId === userId &&
+    item.boardId === boardId &&
+    item.kind === 'upsert' &&
+    item.expectedVersion === null
+      ? {
+          ...item,
+          expectedVersion: remoteVersion,
+          attempts: 0,
+          nextAttemptAt: now,
+          updatedAt: now,
+          lastError: undefined,
+          blockedByConflict: false,
+        }
+      : item,
+  );
+}
+
 export function markSyncFailure(
   queue: SyncQueueItem[],
   userId: string,
