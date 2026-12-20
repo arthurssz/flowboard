@@ -4,14 +4,14 @@ Regras do projeto: **100% gratuito** e **100% desenvolvido a partir de um
 celular Android**. O estilo visual de cada tela é aprovado antes da
 implementação.
 
-## Etapa 1 — Fundação
-- [ ] Estrutura do projeto (React + TypeScript)
-- [ ] Login com Google (Supabase Auth)
-- [ ] Tela "Meus quadros": criar, renomear e excluir quadros
-- [ ] Quadro Kanban com listas personalizáveis
-- [ ] Cartões arrastáveis entre listas
-- [ ] Modelos prontos: pessoal, estudos e trabalho
-- [ ] Modo demonstração sem login
+## Etapa 1 — Fundação ✅
+- [x] Estrutura do projeto (React + TypeScript + Vite)
+- [x] Login com Google (Supabase Auth, ativado via variáveis de ambiente)
+- [x] Tela "Meus quadros": criar, renomear e excluir quadros, com busca e progresso
+- [x] Quadro Kanban com listas personalizáveis
+- [x] Cartões arrastáveis entre e dentro das listas (mouse, toque e teclado)
+- [x] Modelos prontos: pessoal, estudos, trabalho e em branco
+- [x] Modo demonstração sem login, com dados salvos no aparelho
 
 ## Etapa 2 — Cartões completos
 - [ ] Detalhe do cartão: descrição e prazo

@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
+
+interface LoginScreenProps {
+  onEnterDemo: () => void;
+}
+
+/**
+ * Tela de entrada: prévia do app antes de entrar, Google como ação
+ * principal e modo demo como alternativa sem compromisso.
+ */
+export function LoginScreen({ onEnterDemo }: LoginScreenProps) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function signInWithGoogle() {
+    const supabase = await getSupabase();
+    if (!supabase) {
+      setNotice(
+        'O login com Google será ativado assim que o Supabase for configurado. ' +
+          'Enquanto isso, explore o modo demo — ele já funciona por completo.',
+      );
+      return;
+    }
+
+    setLoading(true);
+    setNotice(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
+      setLoading(false);
+      setNotice('Não foi possível iniciar o login com Google. Tente de novo.');
+    }
+    // Sem erro, o navegador é redirecionado para o Google.
+  }
+
+  return (
+    <main className="login">
+      <div className="login-card">
+        <div className="logo-mark" aria-hidden="true">
+          F
+        </div>
+        <h1 className="login-title">FlowBoard</h1>
+        <p className="login-subtitle">
+          Veja como seus projetos ficam organizados — depois entre em segundos.
+        </p>
+
+        <div className="login-preview" aria-hidden="true">
+          <div className="preview-column preview-todo">
+            <span>A fazer</span>
+            <strong>Publicar demo</strong>
+          </div>
+          <div className="preview-column preview-doing">
+            <span>Fazendo</span>
+            <strong>Arrastar cartões</strong>
+          </div>
+          <div className="preview-column preview-done">
+            <span>Feito</span>
+            <strong>Repositório ✓</strong>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={signInWithGoogle}
+          disabled={loading}
+        >
+          {loading ? 'Abrindo o Google…' : 'Continuar com Google'}
+        </button>
+        <button type="button" className="btn btn-outline" onClick={onEnterDemo}>
+          Explorar modo demo
+        </button>
+
+        {notice && (
+          <p className="login-notice" role="status">
+            {notice}
+          </p>
+        )}
+
+        <p className="login-footnote">
+          {isSupabaseConfigured
+            ? 'Grátis · Sem instalar · Funciona no Android'
+            : 'Grátis · Sem instalar · Modo demo já disponível'}
+        </p>
+      </div>
+    </main>
+  );
+}

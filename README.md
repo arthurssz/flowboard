@@ -3,34 +3,74 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🚧 Em desenvolvimento / Under development
+**Status:** ✅ Etapa 1 (fundação) concluída · 🚧 Etapas 2–4 em andamento
+**Status:** ✅ Stage 1 (foundation) complete · 🚧 Stages 2–4 in progress
 
 ## Sobre o projeto · About
 
 O FlowBoard é um aplicativo web de gerenciamento de tarefas em formato Kanban,
 criado como projeto de portfólio e desenvolvido 100% a partir de um celular
-Android, usando apenas ferramentas gratuitas.
+Android, usando apenas ferramentas gratuitas. O visual é moderno e focado em
+UX: tema claro, roxo sólido como cor principal e navegação pensada para o
+polegar.
 
 FlowBoard is a Kanban-style task management web app, built as a portfolio
-project and developed 100% from an Android phone, using only free tools.
+project and developed 100% from an Android phone, using only free tools. The
+design is modern and UX-focused: light theme, solid violet as the primary
+color, and thumb-first navigation.
 
-## Funcionalidades planejadas · Planned features
+## O que já funciona · What works today
 
-- [ ] Login com conta Google / Google sign-in
-- [ ] Quadros, listas personalizáveis e cartões arrastáveis
-- [ ] Cartões completos: descrição, prazo, etiquetas, prioridade, checklist e comentários
-- [ ] Colaboração: convites por e-mail e link, papéis de dono, editor e leitor
-- [ ] Atualizações em tempo real entre membros do quadro
-- [ ] Modelos prontos: pessoal, estudos e trabalho
-- [ ] Modo demonstração sem login, com dados de exemplo
-- [ ] Calendário de prazos, estatísticas, automações e modo foco (Pomodoro)
+- [x] Tela de login com prévia do app e modo demonstração sem conta
+- [x] Login com Google via Supabase Auth (ativado ao configurar as variáveis)
+- [x] "Meus quadros" com busca e progresso de cada quadro
+- [x] Modelos prontos: pessoal, estudos, trabalho e em branco
+- [x] Kanban com listas personalizáveis (adicionar, renomear, excluir)
+- [x] Cartões arrastáveis entre e dentro das colunas, com suporte a toque
+- [x] Dados do modo demo salvos no aparelho (localStorage)
+- [ ] Cartões completos: descrição, prazo, etiquetas, prioridade, checklist
+- [ ] Colaboração: convites, papéis e tempo real
+- [ ] Calendário de prazos, estatísticas, automações e Pomodoro
 - [ ] App instalável no Android (PWA)
+
+## Como rodar localmente · Running locally
+
+Pré-requisitos: Node.js 18+ e npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra o endereço que o Vite mostrar no terminal. Sem nenhuma configuração, o
+app roda em **modo demo** com dados de exemplo.
+
+### Ativando o login com Google · Enabling Google sign-in
+
+1. Crie um projeto gratuito no [Supabase](https://supabase.com) e ative o
+   provedor Google em *Authentication → Providers*.
+2. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e
+   `VITE_SUPABASE_ANON_KEY` com os valores do seu projeto.
+3. Reinicie `npm run dev`. O botão "Continuar com Google" passa a funcionar.
 
 ## Tecnologias · Tech stack
 
-- **React + TypeScript** — interface / interface
+- **React + TypeScript + Vite** — interface / interface
+- **@dnd-kit** — arrastar e soltar com mouse, toque e teclado
 - **Supabase** — autenticação, banco de dados e tempo real / auth, database and realtime
 - **Cloudflare Pages** — hospedagem gratuita / free hosting
+
+## Estrutura · Project structure
+
+```
+src/
+  components/   Telas e peças da interface (login, quadros, Kanban…)
+  data/         Modelos prontos e dados de exemplo do modo demo
+  lib/          Cliente do Supabase (carregado sob demanda)
+  store/        Estado dos quadros e persistência local
+  types.ts      Modelo de dados
+  styles.css    Sistema visual (cores, espaçamentos, componentes)
+```
 
 ## Segurança · Security
 
