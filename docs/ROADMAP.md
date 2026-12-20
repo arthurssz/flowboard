@@ -26,7 +26,7 @@ implementação.
 - [x] Busca e filtros dentro do quadro (arrastar pausa durante o filtro)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 
-## Etapa 3 — Colaboração 🟡 publicada, não comprovada com duas contas
+## Etapa 3 — Colaboração 🟢 matriz principal provada com duas contas; casos de borda pendentes
 - [x] Código de quadros na nuvem, convites, papéis, tempo real, histórico e
       migração local→conta publicado
 - [x] Login Google testado em modo controlado e quadro da conta persistindo
@@ -36,12 +36,16 @@ implementação.
 - [x] Compartilhar e Atividades funcionando contra o banco real com uma
       conta após o P0.1 (dono, convite leitor criado/revogado, atividade e
       persistência em regressão descartável)
-- [ ] Convite por e-mail e por link comprovados de ponta a ponta com a
-      segunda conta aceitando/recusando
-- [ ] Papéis dono/editor/leitor e RLS comprovados com duas contas e API direta
-- [ ] Atualizações em tempo real e conflito simultâneo comprovados
-- [ ] Histórico de atividades confiável e controlado pelo banco na matriz
-      com duas contas/API
+- [x] Convite por e-mail comprovado de ponta a ponta com aceite explícito da
+      segunda conta em 20/12/2026; convite por link, recusa, expiração,
+      duplicidade e e-mail divergente continuam pendentes
+- [x] Papéis dono/editor/leitor provados com duas contas reais; RLS/API direta
+      simulada com claims reais aprovou os casos principais em 20/12/2026
+- [x] Atualizações em tempo real e persistência provadas; conflito simultâneo
+      real continua pendente
+- [x] Histórico de atividades de criar/comentar/mover/trocar papel provado
+      após correção da fila e `0006`; autorização de `log_activity` corrigida
+      pela `0007` e retestada para owner/editor/viewer/não-membro/anon
 - [ ] Migração dos quadros locais para a conta comprovada sem perda
 - [x] Schema real reconciliado sem apagar dados pela migration `0002`
       ajustada ao inventário real, aplicada e verificada em 20/12/2026
@@ -67,15 +71,19 @@ implementação.
 - [x] Auditoria completa de produto, código, segurança e LGPD (20/12/2026)
 - [x] Corrigir documentação e issues para refletir o estado real
 - [x] Reconciliar schema real e app sem apagar dados — P0.1: inventário real refeito em 20/12/2026, migration `0002` ajustada para `activity_log.action/detail`, `boards.updated_by` e funções legadas reais, testada com fixture exata e **aplicada ao Supabase real** com contagens preservadas e verificação de policies/grants/funções
-- [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real com uma conta: criar quadro, convidar, revogar, atividades, persistência e exclusão descartável aprovados; falta matriz com duas contas/API
-- [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
+- [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real; matriz principal com duas contas aprovada depois
+- [x] Testar colaboração principal e RLS com duas contas reais e API/RLS
+      direta simulada com claims reais — aprovado em 20/12/2026, incluindo
+      correção `0007` do achado de não-membro em `log_activity`; suíte 100/100
+- [ ] Fechar casos de borda: convite por link/recusa/expiração/duplicidade/
+      e-mail divergente, saída voluntária e conflito simultâneo real
 - [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
 - [x] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites básicos e atividade de revogação da `0003` testados em descartável e aplicados ao real
-- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 publicado oculta e-mail de colegas e exige aceite; P0.3 remove link ao revogar e `0003` aplicada registra revogação; falta prova com duas contas/API
+- [x] Revisar convites, exposição de e-mail e aceite explícito — membros sem e-mail e aceite explícito provados com duas contas; P0.3 remove link ao revogar e `0003` registra revogação; casos de borda do convite seguem acima
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção e migration `0004` testada/autorizada/aplicada com contagens preservadas, desfazer exclusão de cartão/lista por 10s; agendamento diário via `pg_cron` ativo; canal do titular pendente
 - [ ] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal do titular ainda não definido/publicado
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, canal/responsável, exercício de incidentes e matriz com duas contas
-- [ ] Só abrir para outras pessoas depois dos itens P0 e do aceite com duas contas
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, canal/responsável, backup restaurável, `npm audit`, exercício de incidentes e casos de borda da colaboração
+- [ ] Só abrir para outras pessoas depois dos casos de borda, canal, pendências operacionais/jurídicas, Google fora de Testing e aceite de Souza
 
 ## Versão 0.5.0 — acabamento de portfólio ✅ publicada e verificada
 - [x] E2E leve do demo sem dependência pesada (`npm run test:e2e`)
@@ -83,4 +91,5 @@ implementação.
       alvos/foco/zoom/reflow
 - [x] README com arquitetura, decisões, segurança, limitações e como testar;
       CHANGELOG criado; links internos/docs verificados por script
-- [ ] Publicar a 0.5.0, regressão real e aceite de Souza
+- [x] Publicar a 0.5.0 e regressão real principal
+- [ ] Aceite final de Souza

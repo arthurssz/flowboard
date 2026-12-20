@@ -51,7 +51,8 @@ pelo mantenedor antes de abrir o app para outras pessoas.
 1. Definir papéis jurídicos, responsável/encarregado e canal do titular.
 2. Confirmar bases legais, prazos de logs/backups e subprocessadores de cada
    provedor.
-3. Completar matriz com duas contas reais/API direta e auditoria de
-   dependências quando o registro permitir.
+3. Fechar casos de borda da colaboração e auditoria de dependências quando o
+   registro permitir (`npm audit` retornou 403 em 20/12/2026); matriz
+   principal com duas contas/API-RLS já aprovada.
 4. Revisar o registro a cada nova categoria de dado, provedor, finalidade ou
    abertura para outras pessoas.

@@ -7,9 +7,9 @@ dentro do escopo de portfólio do projeto.
 
 ## [Não lançado] — 0.5.0 em preparação
 
-> Estado desta seção em 20/12/2026: código local conferido por testes,
-> lint, build e E2E leve. **Ainda não publicado nesta fatia** e sem aceite
-> final de Souza.
+> Estado desta seção em 20/12/2026: versão 0.5.0 publicada/verificada e
+> colaboração principal provada com duas contas reais/API-RLS; sem aceite
+> final de Souza e ainda não aberta ao público.
 
 ### Adicionado
 
@@ -24,9 +24,9 @@ dentro do escopo de portfólio do projeto.
 
 - Versão local de `0.4.0` para `0.5.0`.
 - Pré-requisito de desenvolvimento explicitado como Node.js 22.12+.
-- Roadmap atualizado para refletir PWA/importação/desfazer já publicados e
-  provados em regressões reais de uma conta, sem marcar colaboração como
-  comprovada.
+- Roadmap e documentação atualizados para refletir PWA/importação/desfazer
+  publicados e a matriz principal de colaboração provada com duas contas
+  reais, sem esconder os casos de borda pendentes.
 
 ### Corrigido
 
@@ -42,8 +42,19 @@ dentro do escopo de portfólio do projeto.
 - A `0004` de retenção foi testada, autorizada e aplicada ao Supabase real
   com contagens preservadas e função só para `service_role`; `pg_cron` está
   instalado e agendado diariamente às 03:17 America/Sao_Paulo (`0005`).
-- Colaboração/RLS continuam sem prova com duas contas/API direta; canal do
-  titular/segurança continua pendente.
+- Matriz principal com duas contas reais aprovada em 20/12/2026: convite por
+  e-mail/aceite explícito, Leitor somente leitura, Editor
+  criando/comentando/movendo, rebaixamento, remoção/perda de acesso, membros
+  sem e-mail, tempo real e persistência. Atividades de criar/comentar/mover/
+  trocar papel provadas após correção da fila e `0006` aplicada.
+- Matriz API/RLS direta simulada com claims reais aprovou os casos principais.
+  O achado de não-membro em `log_activity` foi corrigido pela `0007` aplicada
+  e retestado (owner/editor sim; viewer/não-membro/anon não). Suíte: 100/100.
+- Continuam pendentes convite por link/recusa/expiração/duplicidade/e-mail
+  divergente, saída voluntária, conflito simultâneo real, exclusão de conta
+  real descartável, canal do titular/segurança, backup restaurável,
+  `npm audit` (403), PWA instalado/offline, TalkBack/fonte grande, Google
+  Testing e aceite de Souza; não abrir ao público ainda.
 
 ## [0.4.0] — Etapas 1–4 e Etapa 5 parcial
 
@@ -64,7 +75,7 @@ dentro do escopo de portfólio do projeto.
 ### Limitações conhecidas da 0.4.0
 
 - Google OAuth em modo Testing/controlado.
-- Colaboração não comprovada com duas contas/API direta.
+- Na época da 0.4.0, colaboração ainda não estava comprovada com duas contas/API direta (provada depois, na matriz principal de 20/12/2026).
 - Instalação/offline/atualização do PWA e importação real no aparelho ainda
   sem prova completa.
 - Retenção automática, canal do titular, backup restaurável e auditoria de

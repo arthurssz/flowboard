@@ -3,8 +3,9 @@
 > **Estado real em 20/12/2026:** um script SQL foi executado no projeto
 > Supabase do FlowBoard e as cinco tabelas existem, mas o schema real
 > **diverge** da migration versionada `0001` em colunas, funções, policies,
-> triggers e grants. Compartilhar, Atividades e convites ainda não estão
-> comprovados com duas contas. Não trate este guia como prova de
+> triggers e grants. A matriz principal de Compartilhar, Atividades e
+> convite por e-mail foi comprovada com duas contas reais em 20/12/2026;
+> casos de borda continuam pendentes. Não trate este guia como prova de
 > que a migration `0001` foi aplicada como escrita no projeto real.
 >
 > A fatia P0.1 da Etapa 5 preparou
@@ -22,7 +23,7 @@
 > conferência de SHA-256 e verificação pós-aplicação. Contagens foram
 > preservadas (1 perfil, 1 quadro versão 4, 1 membro, 0 convites,
 > 1 atividade), funções legadas ficaram ausentes e não restaram grants ou
-> `EXECUTE` para `anon`/`PUBLIC`. Falta teste com duas contas e API direta. Não rode a `0001` por cima do banco
+> `EXECUTE` para `anon`/`PUBLIC`. Depois, matriz principal com duas contas e API/RLS direta simulada com claims reais foram aprovadas. Não rode a `0001` por cima do banco
 > real esperando que ela corrija divergências.
 
 Este guia descreve o desenho versionado, a reconciliação P0.1 aplicada e como
@@ -112,13 +113,13 @@ Trade-offs assumidos, com os olhos abertos:
 
 ## Segurança pretendida (Row Level Security)
 
-Na migration aplicada `0002`, todas as tabelas têm RLS, policies só para
-`authenticated`, grants mínimos por coluna e RPCs estreitas. A verificação
-pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
-`anon`/`PUBLIC`; o comportamento completo ainda precisa de duas contas/API:
+Nas migrations aplicadas `0002`–`0007`, todas as tabelas têm RLS, policies
+só para `authenticated`, grants mínimos por coluna e RPCs estreitas. Em
+20/12/2026, a matriz principal com duas contas reais e a matriz API/RLS direta
+simulada com claims reais aprovaram os casos principais:
 
-- Sem login: verificação pós-aplicação encontrou zero grants e zero
-  `EXECUTE` para `anon`/`PUBLIC`; falta provar via API direta.
+- Sem login: anon negado em leitura e RPCs; zero grants/`EXECUTE` para
+  `anon`/`PUBLIC` nas verificações.
 - Quadro: só membros leem; dono/editor escrevem; **leitor não
   escreve**; só o dono exclui o quadro e gerencia membros/convites.
 - Um quadro nunca fica sem dono (gatilho bloqueia remover/rebaixar
@@ -132,7 +133,11 @@ pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
   explícitos; `claim_email_invites` é removida pela `0002`.
 - Histórico: `log_activity` deriva ator/nome da conta, limita tipos,
   mensagem, metadata e taxa; eventos de sistema são reservados ao servidor.
-  A retenção `0004` foi aplicada e `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo (`0005`).
+  Atividades de criar/comentar/mover/trocar papel foram provadas após correção
+  da fila e `0006` aplicada. A matriz API achou não-membro conseguindo chamar
+  `log_activity`; a `0007` aplicada corrigiu e o reteste aprovou owner/editor
+  sim e viewer/não-membro/anon não. A retenção `0004` foi aplicada e
+  `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo (`0005`).
 - Perfis/membros: colegas veem nome/avatar e papel, sem e-mail pela lista
   de membros nem grant de leitura do e-mail em `profiles`.
 
@@ -162,8 +167,8 @@ pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
   mínimos, limites básicos do documento, versão controlada pelo servidor,
   convites/membros/atividade por RPC e e-mail de colegas oculto. Essa versão
   ajustada foi autorizada, aplicada e verificada no ambiente real em
-  20/12/2026; o comportamento completo continua **não comprovado** sem duas
-  contas + API direta.
+  20/12/2026; depois, a matriz principal com duas contas + API/RLS direta
+  simulada com claims reais foi aprovada, restando casos de borda.
 
 - Convite por e-mail **não envia e-mail** sozinho (isso exigiria um
   serviço de envio): no P0.1 local, a pessoa entra com aquele e-mail, vê o
@@ -195,19 +200,22 @@ DDL/publicação**:
    policies/grants/FKs/checks/realtime, sem expor e-mail/token/documento.
 5. Publicar o app P0.1 somente em janela coordenada com a migration, porque
    app novo espera as RPCs da `0002`.
-6. Testar com duas contas reais: convite link/e-mail, aceite/recusa, papéis,
-   remoção/saída, realtime, histórico e chamadas diretas à API como
-   anon/editor/viewer/não-membro.
+6. Matriz principal já executada em 20/12/2026 com duas contas reais:
+   convite por e-mail/aceite, papéis, remoção, realtime, histórico e API/RLS
+   direta simulada com claims reais como anon/editor/viewer/não-membro.
+   Repetir/fechar convite por link/recusa/expiração/duplicidade/e-mail
+   divergente, saída voluntária e conflito simultâneo real.
 
 
-## P0.3 — autorizada e testada, aguardando aplicação
+## P0.3 — autorizada, testada e aplicada
 
 `migrations/0003_stage5_privacy_candidate.sql` implementa evento de revogação,
 limites básicos do documento e RPC de exclusão completa da própria conta.
 Foi autorizada em 20/12/2026 e testada em Postgres descartável sobre schema
 pós-0002 e **aplicada ao Supabase real em 20/12/2026**, após autorização específica e conferência de hash. Reaplicar
-em janela coordenada com a UI de exclusão e verificar depois; matriz com duas
-contas continua pendente.
+em janela coordenada com a UI de exclusão e verificada depois; matriz
+principal com duas contas foi aprovada depois, mas exclusão de conta real
+descartável continua pendente.
 
 
 ## Estado das migrations
@@ -221,3 +229,9 @@ contas continua pendente.
 - `0004`: retenção testada em Postgres descartável, autorizada, aplicada e
   verificada em 20/12/2026; função só `service_role`, contagens preservadas.
   `pg_cron` está instalado e agendado diariamente às 03:17 America/Sao_Paulo (`0005`).
+- `0006`: atividade de troca de papel, testada, autorizada, aplicada e
+  provada na matriz com duas contas em 20/12/2026.
+- `0007`: autorização de `log_activity` só para owner/editor membro, testada,
+  autorizada, aplicada e retestada em 20/12/2026 após achado de não-membro.
+- Suíte local após as correções: 100/100 testes. Google continua em Testing,
+  sem backup restaurável no plano Free e sem abertura pública ainda.

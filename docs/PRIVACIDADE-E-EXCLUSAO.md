@@ -16,9 +16,8 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 
 - Canal do titular definido/publicado.
 - Exclusão de uma conta real descartável dentro da matriz com duas contas.
-- Rotina automática de retenção/limpeza de convites finalizados e atividades.
 - Revisão jurídica e definição de papéis/canal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
-- Matriz com duas contas reais/API direta.
+- Casos de borda de convite (link/recusa/expiração/duplicidade/e-mail divergente), saída voluntária e conflito simultâneo real.
 - Auditoria de dependências concluída: `npm audit` retornou 403 neste ambiente em 20/12/2026.
 
 ## Desenho da exclusão completa
@@ -44,6 +43,5 @@ Evidência descartável: aplicação e reexecução, atividade de revogação se
 e-mail/token, limites de documento/título, confirmação errada rejeitada,
 exclusão apagando quadros próprios/participações/perfil/Auth, anonimização em
 quadros alheios sem apagar dados de terceiros e EXECUTE só para `authenticated`.
-A UI foi publicada e verificada no real sem excluir a conta de Souza; matriz
-com duas contas continua pendente. Retenção/eliminação detalhada em
+A UI foi publicada e verificada no real sem excluir a conta de Souza; matriz principal com duas contas foi aprovada depois, mas exclusão de conta real descartável continua pendente. Retenção/eliminação detalhada em
 [RETENCAO-E-ELIMINACAO.md](RETENCAO-E-ELIMINACAO.md).

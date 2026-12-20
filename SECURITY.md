@@ -26,7 +26,10 @@ terceiros em issues públicas.
 ## Estado conhecido
 
 - Google OAuth ainda em modo Testing/controlado.
-- Colaboração ainda precisa de matriz com duas contas reais e API direta.
+- Matriz principal de colaboração provada em 20/12/2026 com duas contas reais
+  e API/RLS direta simulada com claims reais. Achado de não-membro em
+  `log_activity` corrigido pela `0007` aplicada e retestado. Casos de borda
+  de convite, saída voluntária e conflito simultâneo real continuam pendentes.
 - Exclusão completa de conta está disponível no Perfil após a migration
   `0003` testada/aplicada; a exclusão de uma conta real descartável ainda faz
   parte da matriz pendente.
