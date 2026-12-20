@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { boardFromTemplate, demoBoards, type BoardTemplate } from '../data/templates';
+import { normalizeBoards, validateBoards } from '../lib/documentValidation';
 import {
-  DEFAULT_BOARD_AUTOMATIONS,
-  newId,
+  DEMO_BACKUP_KEY,
+  DEMO_STORAGE_KEY,
+  downloadRecoveryExport,
+  preserveCorruptRaw,
+  IDLE_SYNC_STATE,
+  type RecoveryItem,
+  type SyncState,
+} from '../lib/recovery';
+import {
   nowIso,
   type ActivityEntry,
   type Board,
@@ -11,7 +19,6 @@ import {
   type BoardMember,
   type BoardRole,
   type Card,
-  type Label,
   type LabelColor,
   IDLE_COLLABORATION,
   type CollaborationState,
@@ -42,99 +49,58 @@ import {
  * `useCloudBoards` (Etapa 3), que implementa esta mesma interface
  * sincronizando com o Supabase — as telas não precisam saber.
  */
-const STORAGE_KEY = 'flowboard.boards.v1';
+const STORAGE_KEY = DEMO_STORAGE_KEY;
 
-/** Formato antigo (Etapa 1) de um cartão salvo no aparelho. */
-interface LegacyCard extends Partial<Card> {
-  id: string;
-  title: string;
-  /** Etiqueta curta em texto, usada antes das etiquetas por quadro. */
-  label?: string;
+export { normalizeBoards };
+
+interface LoadedDemo {
+  boards: Board[];
+  recoveryItems: RecoveryItem[];
+  persistenceBlocked: boolean;
 }
 
-/**
- * Normaliza quadros salvos por versões anteriores: preenche os
- * campos novos da Etapa 2 e converte a etiqueta em texto da
- * Etapa 1 numa etiqueta reutilizável do quadro.
- */
-export function normalizeBoards(raw: unknown): Board[] {
-  if (!Array.isArray(raw)) return [];
-
-  return raw.map((rawBoard) => {
-    const board = rawBoard as Partial<Board> & { lists?: unknown };
-    const labels: Label[] = Array.isArray(board.labels) ? [...board.labels] : [];
-
-    const labelIdFor = (name: string): string => {
-      const existing = labels.find(
-        (label) => label.name.toLowerCase() === name.toLowerCase(),
-      );
-      if (existing) return existing.id;
-      const created: Label = { id: newId(), name, color: 'violet' };
-      labels.push(created);
-      return created.id;
-    };
-
-    const lists = (Array.isArray(board.lists) ? board.lists : []).map((rawList) => {
-      const list = rawList as Board['lists'][number];
-      const cards = (Array.isArray(list.cards) ? list.cards : []).map(
-        (rawCard: LegacyCard): Card => {
-          const labelIds = Array.isArray(rawCard.labelIds)
-            ? [...rawCard.labelIds]
-            : [];
-          if (rawCard.label && labelIds.length === 0) {
-            labelIds.push(labelIdFor(rawCard.label));
-          }
-          return {
-            id: rawCard.id ?? newId(),
-            title: rawCard.title ?? 'Sem título',
-            description: rawCard.description ?? '',
-            dueDate: rawCard.dueDate ?? null,
-            priority: rawCard.priority ?? null,
-            labelIds,
-            checklist: Array.isArray(rawCard.checklist) ? rawCard.checklist : [],
-            comments: Array.isArray(rawCard.comments) ? rawCard.comments : [],
-            createdAt: rawCard.createdAt ?? nowIso(),
-            completedAt:
-              typeof rawCard.completedAt === 'string' ? rawCard.completedAt : null,
-          };
-        },
-      );
-      return { ...list, cards };
-    });
-
-    const rawAutomations = (board as Partial<Board>).automations;
-    return {
-      id: board.id ?? newId(),
-      title: board.title ?? 'Quadro',
-      labels,
-      lists,
-      automations: {
-        completeChecklistOnDone:
-          rawAutomations?.completeChecklistOnDone ??
-          DEFAULT_BOARD_AUTOMATIONS.completeChecklistOnDone,
-        moveOnChecklistComplete:
-          rawAutomations?.moveOnChecklistComplete ??
-          DEFAULT_BOARD_AUTOMATIONS.moveOnChecklistComplete,
-        prioritizeDueSoon:
-          rawAutomations?.prioritizeDueSoon ??
-          DEFAULT_BOARD_AUTOMATIONS.prioritizeDueSoon,
-      },
-      createdAt: board.createdAt ?? nowIso(),
-      updatedAt: board.updatedAt ?? nowIso(),
-    };
-  });
-}
-
-function loadBoards(): Board[] {
+function loadBoards(): LoadedDemo {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
-      // Primeira visita: começa com os quadros de exemplo do modo demo.
-      return demoBoards();
+      return { boards: demoBoards(), recoveryItems: [], persistenceBlocked: false };
     }
-    return normalizeBoards(JSON.parse(raw));
-  } catch {
-    return demoBoards();
+    const parsed: unknown = JSON.parse(raw);
+    const validation = validateBoards(parsed);
+    if (!validation.ok) {
+      preserveCorruptRaw(localStorage, DEMO_BACKUP_KEY, raw);
+      return {
+        boards: validation.boards.length > 0 ? validation.boards : demoBoards(),
+        recoveryItems: validation.invalid.length > 0
+          ? validation.invalid.map((item) => ({
+              id: `demo-${item.index}`,
+              title: `Quadro local inválido ${item.index + 1}`,
+              source: 'demo' as const,
+              raw: item.raw,
+              errors: item.errors,
+            }))
+          : [{
+              id: 'demo-raw', title: 'Dados locais inválidos', source: 'demo' as const,
+              raw, errors: validation.errors,
+            }],
+        // Não sobrescreve o bruto até a pessoa exportar/decidir.
+        persistenceBlocked: true,
+      };
+    }
+    return { boards: validation.boards, recoveryItems: [], persistenceBlocked: false };
+  } catch (error) {
+    if (raw !== null) {
+      try { preserveCorruptRaw(localStorage, DEMO_BACKUP_KEY, raw); } catch { /* export ainda mostra o erro */ }
+    }
+    return {
+      boards: demoBoards(),
+      recoveryItems: raw === null ? [] : [{
+        id: 'demo-raw', title: 'Dados locais corrompidos', source: 'demo',
+        raw, errors: [error instanceof Error ? error.message : 'JSON inválido.'],
+      }],
+      persistenceBlocked: raw !== null,
+    };
   }
 }
 
@@ -147,6 +113,11 @@ export interface BoardsStore {
   /** Mensagem transitória para a pessoa (sucesso ou erro de sincronização). */
   toast: string | null;
   dismissToast: () => void;
+  syncState: SyncState;
+  retrySync: () => void;
+  recoveryItems: RecoveryItem[];
+  exportRecovery: () => void;
+  dismissRecovery: () => void;
   /** Papel da pessoa no quadro (null no demo: tudo permitido). */
   roleFor: (boardId: string) => BoardRole | null;
   createBoard: (template: BoardTemplate, title: string) => string;
@@ -263,15 +234,34 @@ export const noCollaboration: Pick<
 };
 
 export function useBoards(): BoardsStore {
-  const [boards, setBoards] = useState<Board[]>(loadBoards);
+  const [initial] = useState<LoadedDemo>(loadBoards);
+  const [boards, setBoards] = useState<Board[]>(initial.boards);
+  const [recoveryItems, setRecoveryItems] = useState<RecoveryItem[]>(initial.recoveryItems);
+  const [persistenceBlocked, setPersistenceBlocked] = useState(initial.persistenceBlocked);
+  const [toast, setToast] = useState<string | null>(
+    initial.recoveryItems.length > 0
+      ? 'Encontrei dados locais inválidos e preservei o original para recuperação.'
+      : null,
+  );
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const firstSaveRef = useRef(true);
 
   useEffect(() => {
+    if (persistenceBlocked) return;
+    // Evita regravar sem necessidade na montagem; mudanças reais salvam.
+    if (firstSaveRef.current) {
+      firstSaveRef.current = false;
+      if (boards === initial.boards) return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(boards));
+      setStorageError(null);
     } catch {
-      // Armazenamento cheio ou indisponível: o app continua em memória.
+      const message = 'Não consegui salvar no aparelho (armazenamento cheio ou indisponível). Exporte a recuperação para não perder as edições.';
+      setStorageError(message);
+      setToast(message);
     }
-  }, [boards]);
+  }, [boards, initial.boards, persistenceBlocked]);
 
   /** Aplica uma mudança em um quadro e atualiza o `updatedAt`. */
   const updateBoard = useCallback(
@@ -379,15 +369,49 @@ export function useBoards(): BoardsStore {
   );
 
   const resetDemoData = useCallback(() => {
+    setRecoveryItems([]);
+    setPersistenceBlocked(false);
+    firstSaveRef.current = false;
     setBoards(demoBoards());
+  }, []);
+
+  const exportRecovery = useCallback(() => {
+    downloadRecoveryExport([
+      ...recoveryItems,
+      ...(storageError
+        ? [{ id: 'demo-current', title: 'Quadros atuais em memória', source: 'demo' as const, raw: boards, errors: [storageError] }]
+        : []),
+    ]);
+  }, [boards, recoveryItems, storageError]);
+
+  const dismissRecovery = useCallback(() => {
+    // Decisão explícita: libera salvar os quadros atuais por cima do bruto.
+    setRecoveryItems([]);
+    setPersistenceBlocked(false);
+    firstSaveRef.current = false;
   }, []);
 
   return {
     boards,
     cloud: false,
     loading: false,
-    toast: null,
-    dismissToast: () => undefined,
+    toast,
+    dismissToast: () => setToast(null),
+    syncState: storageError
+      ? { status: 'error', pendingCount: 0, lastError: storageError, lastSyncedAt: null }
+      : IDLE_SYNC_STATE,
+    retrySync: () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(boards));
+        setStorageError(null);
+        setToast('Dados locais salvos no aparelho.');
+      } catch {
+        setToast('Ainda não consegui salvar no aparelho. Exporte a recuperação.');
+      }
+    },
+    recoveryItems,
+    exportRecovery,
+    dismissRecovery,
     roleFor: () => null,
     createBoard,
     renameBoard,

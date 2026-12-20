@@ -2099,3 +2099,33 @@ select:focus-visible {
 .collab-error p { margin: 0; }
 .invite-banner-actions { align-items: center; }
 .invite-banner-buttons { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+
+/* Etapa 5 P0.2 — sincronização recuperável e recuperação de dados */
+.sync-banner { background: var(--violet-dark); }
+.recovery-banner { background: #881337; }
+.recovery-card {
+  max-width: 460px;
+  margin: auto;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 14px;
+}
+.recovery-card h1, .recovery-card p { margin: 0; }
+.recovery-error {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #881337;
+  overflow-wrap: anywhere;
+}
+.recovery-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.recovery-actions button {
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-weight: 850;
+  background: var(--violet);
+  color: #fff;
+}

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { normalizeBoards } from '../store/useBoards';
+import { assertValidBoard, validateBoard } from './documentValidation';
+import type { RecoveryItem } from './recovery';
 import {
   mapActivityRow,
   mapInviteRow,
@@ -36,19 +37,43 @@ export interface CloudBoardRow {
   updated_at: string;
 }
 
+export function parseCloudBoardRow(row: CloudBoardRow): {
+  board: Board | null;
+  recoveryItem: RecoveryItem | null;
+} {
+  const candidate = {
+    id: row.id,
+    title: row.title,
+    labels: row.document?.labels,
+    lists: row.document?.lists,
+    automations: row.document?.automations,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+  const validation = validateBoard(candidate);
+  if (!validation.ok || !validation.board) {
+    return {
+      board: null,
+      recoveryItem: {
+        id: row.id,
+        title: typeof row.title === 'string' && row.title ? row.title : 'Quadro inválido na nuvem',
+        source: 'cloud',
+        raw: row,
+        errors: validation.errors,
+      },
+    };
+  }
+  return { board: validation.board, recoveryItem: null };
+}
+
 export function boardFromRow(row: CloudBoardRow): Board {
-  const [board] = normalizeBoards([
-    {
-      id: row.id,
-      title: row.title,
-      labels: row.document?.labels,
-      lists: row.document?.lists,
-      automations: row.document?.automations,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    },
-  ]);
-  return board;
+  const parsed = parseCloudBoardRow(row);
+  if (!parsed.board) {
+    throw new Error(
+      `Documento do quadro inválido: ${parsed.recoveryItem?.errors.join(' ') ?? 'erro desconhecido'}`,
+    );
+  }
+  return parsed.board;
 }
 
 export function documentFromBoard(board: Board): {
@@ -56,10 +81,11 @@ export function documentFromBoard(board: Board): {
   lists: Board['lists'];
   automations: Board['automations'];
 } {
+  const valid = assertValidBoard(board);
   return {
-    labels: board.labels,
-    lists: board.lists,
-    automations: board.automations,
+    labels: valid.labels,
+    lists: valid.lists,
+    automations: valid.automations,
   };
 }
 
@@ -67,6 +93,7 @@ export interface CloudSnapshot {
   boards: Board[];
   versions: Record<string, number>;
   roles: Record<string, BoardRole>;
+  invalidBoards: RecoveryItem[];
 }
 
 /** Quadros da pessoa + versão e papel dela em cada um. */
@@ -89,6 +116,11 @@ export async function fetchCloudBoards(
   if (membersResult.error) throw membersResult.error;
 
   const rows = (boardsResult.data ?? []) as CloudBoardRow[];
+  const parsedRows = rows.map(parseCloudBoardRow);
+  const invalidBoards = parsedRows
+    .map((item) => item.recoveryItem)
+    .filter((item): item is RecoveryItem => item !== null);
+  const validRows = rows.filter((_, index) => parsedRows[index].board !== null);
   const roles: Record<string, BoardRole> = {};
   for (const member of membersResult.data ?? []) {
     if (typeof member.board_id === 'string' && isBoardRole(member.role)) {
@@ -97,9 +129,16 @@ export async function fetchCloudBoards(
   }
 
   const versions: Record<string, number> = {};
-  for (const row of rows) versions[row.id] = row.version;
+  for (const row of validRows) versions[row.id] = row.version;
 
-  return { boards: rows.map(boardFromRow), versions, roles };
+  return {
+    boards: parsedRows
+      .map((item) => item.board)
+      .filter((board): board is Board => board !== null),
+    versions,
+    roles,
+    invalidBoards,
+  };
 }
 
 export async function insertCloudBoard(

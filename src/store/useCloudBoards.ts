@@ -4,7 +4,7 @@ import { boardFromTemplate, type BoardTemplate } from '../data/templates';
 import {
   acceptEmailInvite as acceptEmailInviteDb,
   acceptInvite as acceptInviteRpc,
-  boardFromRow,
+  parseCloudBoardRow,
   changeMemberRole as changeMemberRoleDb,
   createInvite as createInviteDb,
   declineEmailInvite as declineEmailInviteDb,
@@ -33,6 +33,24 @@ import {
   normalizeEmail,
 } from '../lib/collaboration';
 import { canEditCloud } from '../lib/permissions';
+import {
+  downloadRecoveryExport,
+  preserveCorruptRaw,
+  SYNC_BACKUP_KEY,
+  type RecoveryItem,
+  type SyncState,
+} from '../lib/recovery';
+import {
+  dueSyncItems,
+  enqueueSync,
+  loadSyncQueue,
+  markSyncConflict,
+  markSyncFailure,
+  removeSyncItem,
+  saveSyncQueue,
+  type SyncQueueItem,
+} from '../lib/syncQueue';
+import { validateBoard } from '../lib/documentValidation';
 import { getSupabase } from '../lib/supabase';
 import {
   newId,
@@ -96,8 +114,11 @@ interface PendingConflict {
  *   na hora — exceto se houver edição local ainda não salva naquele
  *   quadro; nesse caso a versão remota espera e vira o aviso de
  *   conflito acima, em vez de apagar o que está sendo digitado.
- * - Erro de rede/banco vira toast visível e o salvamento é tentado
- *   de novo na próxima edição (a edição local nunca some sozinha).
+ * - Toda criação/edição/exclusão entra numa fila persistente no aparelho
+ *   antes da rede, com retry/backoff e indicador visível. Reload não
+ *   descarta edição suja nem ressuscita quadro excluído pendente.
+ * - Documento inválido vindo da nuvem é isolado para recuperação/exportação,
+ *   sem derrubar os demais quadros nem ser sobrescrito em silêncio.
  */
 export function useCloudBoards(
   user: CloudUser | null,
@@ -126,6 +147,11 @@ export function useCloudBoards(
   const [migrationOffer, setMigrationOffer] = useState<{ count: number } | null>(
     null,
   );
+  const [syncQueue, setSyncQueue] = useState<SyncQueueItem[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [recoveryItems, setRecoveryItems] = useState<RecoveryItem[]>([]);
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const versionsRef = useRef<Record<string, number>>({});
@@ -133,14 +159,15 @@ export function useCloudBoards(
   const rolesRef = useRef<Record<string, BoardRole>>({});
   const dirtyRef = useRef<Set<string>>(new Set());
   const savingRef = useRef<Set<string>>(new Set());
-  const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const userRef = useRef<CloudUser | null>(user);
   const localBoardsRef = useRef<Board[]>(localBoards);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const membersRef = useRef<Record<string, BoardMember[]>>({});
   const invitesRef = useRef<Record<string, BoardInvite[]>>({});
-  const activityErrorToastAtRef = useRef(0);
   const conflictsRef = useRef<Record<string, PendingConflict>>({});
+  const queueRef = useRef<SyncQueueItem[]>([]);
+  const processingQueueRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   boardsRef.current = boards;
   membersRef.current = members;
@@ -149,43 +176,13 @@ export function useCloudBoards(
   rolesRef.current = roles;
   userRef.current = user;
   localBoardsRef.current = localBoards;
+  queueRef.current = syncQueue;
 
   const showToast = useCallback((message: string) => {
     setToast(message);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 6000);
   }, []);
-
-  const recordActivity = useCallback(
-    (boardId: string, type: string, message: string) => {
-      const supabase = supabaseRef.current;
-      if (!supabase) {
-        showToast('Não consegui registrar a atividade: conexão com a nuvem indisponível.');
-        return;
-      }
-      void logActivity(supabase, boardId, type, message).catch((error) => {
-        const now = Date.now();
-        if (now - activityErrorToastAtRef.current > 15000) {
-          activityErrorToastAtRef.current = now;
-          showToast(
-            friendlyCollaborationError(
-              error,
-              'A edição foi feita, mas não consegui registrar a atividade.',
-            ),
-          );
-        }
-        setCollaborationStates((current) => ({
-          ...current,
-          [boardId]: collaborationError(
-            current[boardId] ?? IDLE_COLLABORATION,
-            'activity',
-            'Não consegui registrar a última atividade. Toque em tentar novamente.',
-          ),
-        }));
-      });
-    },
-    [showToast],
-  );
 
   const applyRemoteBoard = useCallback((board: Board, version: number) => {
     versionsRef.current[board.id] = version;
@@ -197,62 +194,294 @@ export function useCloudBoards(
     });
   }, []);
 
-  /** Salva um quadro sujo na nuvem, respeitando a versão esperada. */
-  const flushBoard = useCallback(
-    async (boardId: string) => {
-      const supabase = supabaseRef.current;
-      if (!supabase || savingRef.current.has(boardId)) return;
-      // Conflito aguardando decisão: não tenta salvar por cima.
-      if (conflictsRef.current[boardId]) return;
-      const board = boardsRef.current.find((item) => item.id === boardId);
-      const expected = versionsRef.current[boardId];
-      if (!board || expected === undefined) return;
+  const persistQueue = useCallback((next: SyncQueueItem[]) => {
+    queueRef.current = next;
+    setSyncQueue(next);
+    let saved = false;
+    try {
+      saved = saveSyncQueue(localStorage, next);
+    } catch {
+      saved = false;
+    }
+    if (!saved) {
+      const message =
+        'Não consegui persistir a fila de sincronização no aparelho. Exporte a recuperação para não perder edições.';
+      setSyncError(message);
+      showToast(message);
+    }
+    return saved;
+  }, [showToast]);
 
-      savingRef.current.add(boardId);
+  const scheduleFlush = useCallback((delay = SAVE_DEBOUNCE_MS) => {
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = setTimeout(() => {
+      void flushQueueRef.current(false);
+    }, delay);
+  }, []);
+
+  const recordActivity = useCallback(
+    (boardId: string, type: string, message: string) => {
+      const current = userRef.current;
+      if (!current) return;
+      persistQueue(
+        enqueueSync(queueRef.current, {
+          userId: current.id,
+          boardId,
+          kind: 'activity',
+          activity: { type, message },
+          expectedVersion: versionsRef.current[boardId] ?? null,
+        }),
+      );
+      scheduleFlush();
+    },
+    [persistQueue, scheduleFlush],
+  );
+
+  const enqueueBoard = useCallback(
+    (board: Board, expectedVersion: number | null) => {
+      const current = userRef.current;
+      if (!current) return;
+      const validation = validateBoard(board);
+      if (!validation.ok || !validation.board) {
+        const message = `Edição não sincronizada: documento inválido. ${validation.errors.join(' ')}`;
+        setSyncError(message);
+        showToast(message);
+        setRecoveryItems((items) => [
+          ...items.filter((item) => item.id !== board.id),
+          {
+            id: board.id, title: board.title, source: 'sync-queue',
+            raw: board, errors: validation.errors,
+          },
+        ]);
+        return;
+      }
+      dirtyRef.current.add(board.id);
+      persistQueue(
+        enqueueSync(queueRef.current, {
+          userId: current.id,
+          boardId: board.id,
+          kind: 'upsert',
+          board: validation.board,
+          expectedVersion,
+        }),
+      );
+      scheduleFlush();
+    },
+    [persistQueue, scheduleFlush, showToast],
+  );
+
+  const enqueueDelete = useCallback(
+    (boardId: string) => {
+      const current = userRef.current;
+      if (!current) return;
+      dirtyRef.current.add(boardId);
+      persistQueue(
+        enqueueSync(queueRef.current, {
+          userId: current.id,
+          boardId,
+          kind: 'delete',
+          expectedVersion: versionsRef.current[boardId] ?? null,
+        }),
+      );
+      scheduleFlush(0);
+    },
+    [persistQueue, scheduleFlush],
+  );
+
+  const flushQueue = useCallback(
+    async (force = false) => {
+      const supabase = supabaseRef.current;
+      const current = userRef.current;
+      if (!supabase || !current || processingQueueRef.current) return;
+      const due = dueSyncItems(queueRef.current, current.id, Date.now(), force);
+      if (due.length === 0) {
+        const next = queueRef.current
+          .filter((item) => item.userId === current.id && !item.blockedByConflict)
+          .sort((a, b) => a.nextAttemptAt - b.nextAttemptAt)[0];
+        if (next) scheduleFlush(Math.max(0, next.nextAttemptAt - Date.now()));
+        return;
+      }
+
+      processingQueueRef.current = true;
+      setSyncing(true);
       try {
-        const newVersion = await saveCloudBoard(supabase, board, expected);
-        if (newVersion === null) {
-          // Outra pessoa salvou antes: não sobrescreve em silêncio.
-          const remote = await fetchCloudBoard(supabase, boardId);
-          if (remote) {
-            setConflicts((current) => ({
-              ...current,
-              [boardId]: { remote: remote.board, remoteVersion: remote.version },
-            }));
-            showToast(
-              'Este quadro foi alterado por outra pessoa. Escolha qual versão manter.',
+        for (const item of due) {
+          // Item pode ter sido coalescido/removido enquanto processávamos.
+          const currentItem = queueRef.current.find(
+            (candidate) => candidate.userId === item.userId && candidate.boardId === item.boardId,
+          );
+          if (!currentItem || currentItem.blockedByConflict) continue;
+          savingRef.current.add(item.boardId);
+          try {
+            if (currentItem.kind === 'activity') {
+              const boardPending = queueRef.current.some(
+                (candidate) =>
+                  candidate.userId === current.id &&
+                  candidate.boardId === item.boardId &&
+                  candidate.kind === 'upsert',
+              );
+              if (boardPending) continue;
+              if (!currentItem.activity) throw new Error('Atividade pendente sem conteúdo.');
+              await logActivity(
+                supabase,
+                item.boardId,
+                currentItem.activity.type,
+                currentItem.activity.message,
+              );
+              persistQueue(
+                queueRef.current.filter((candidate) => candidate.id !== currentItem.id),
+              );
+            } else if (currentItem.kind === 'delete') {
+              await deleteCloudBoard(supabase, item.boardId);
+              persistQueue(removeSyncItem(queueRef.current, current.id, item.boardId));
+              dirtyRef.current.delete(item.boardId);
+              delete versionsRef.current[item.boardId];
+            } else {
+              const board = currentItem.board;
+              if (!board) throw new Error('Quadro pendente sem documento.');
+              let newVersion: number | null;
+              if (currentItem.expectedVersion === null) {
+                try {
+                  newVersion = await insertCloudBoard(supabase, board, current.id);
+                } catch (insertError) {
+                  // Insert pode ter chegado e só a leitura da versão falhado.
+                  const existing = await fetchCloudBoard(supabase, item.boardId).catch(() => null);
+                  if (!existing) throw insertError;
+                  newVersion = await saveCloudBoard(supabase, board, existing.version);
+                  if (newVersion === null) newVersion = existing.version;
+                }
+              } else {
+                newVersion = await saveCloudBoard(
+                  supabase,
+                  board,
+                  currentItem.expectedVersion,
+                );
+              }
+
+              if (newVersion === null) {
+                const remote = await fetchCloudBoard(supabase, item.boardId);
+                if (remote) {
+                  setConflicts((conflictsNow) => ({
+                    ...conflictsNow,
+                    [item.boardId]: { remote: remote.board, remoteVersion: remote.version },
+                  }));
+                }
+                persistQueue(markSyncConflict(queueRef.current, current.id, item.boardId));
+                setSyncError('Conflito de versão aguardando sua escolha.');
+                showToast('Este quadro foi alterado por outra pessoa. Escolha qual versão manter.');
+                continue;
+              }
+
+              versionsRef.current[item.boardId] = newVersion;
+              const latestItem = queueRef.current.find(
+                (candidate) => candidate.userId === current.id && candidate.boardId === item.boardId,
+              );
+              if (latestItem?.kind === 'upsert' && latestItem.board !== board) {
+                // Edição nova chegou durante o salvamento: mantém na fila
+                // com a versão recém-confirmada como base.
+                persistQueue(
+                  queueRef.current.map((candidate) =>
+                    candidate === latestItem
+                      ? { ...candidate, expectedVersion: newVersion, attempts: 0, nextAttemptAt: Date.now(), lastError: undefined }
+                      : candidate,
+                  ),
+                );
+                scheduleFlush(0);
+              } else if (latestItem) {
+                persistQueue(removeSyncItem(queueRef.current, current.id, item.boardId));
+                dirtyRef.current.delete(item.boardId);
+              }
+            }
+            setSyncError(null);
+            setLastSyncedAt(nowIso());
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : 'Erro ao sincronizar.';
+            persistQueue(
+              currentItem.kind === 'activity'
+                ? queueRef.current.map((candidate) =>
+                    candidate.id === currentItem.id
+                      ? {
+                          ...candidate,
+                          attempts: candidate.attempts + 1,
+                          nextAttemptAt: Date.now() + 1000 * 2 ** Math.min(candidate.attempts, 8),
+                          lastError: message,
+                        }
+                      : candidate,
+                  )
+                : markSyncFailure(queueRef.current, current.id, item.boardId, error),
             );
+            setSyncError(message);
+            showToast(
+              'Não consegui sincronizar agora. A alteração ficou guardada neste aparelho e será tentada de novo.',
+            );
+            const failed = queueRef.current.find(
+              (candidate) => candidate.id === currentItem.id,
+            );
+            if (failed) scheduleFlush(Math.max(0, failed.nextAttemptAt - Date.now()));
+          } finally {
+            savingRef.current.delete(item.boardId);
           }
-          return;
         }
-        versionsRef.current[boardId] = newVersion;
-        // Só limpa o "sujo" se nada mudou durante o salvamento.
-        const latest = boardsRef.current.find((item) => item.id === boardId);
-        if (latest === board) {
-          dirtyRef.current.delete(boardId);
-        } else {
-          scheduleSave(boardId);
-        }
-      } catch {
-        showToast(
-          'Não consegui salvar na nuvem agora. Sua edição continua aqui e tento de novo na próxima mudança.',
-        );
       } finally {
-        savingRef.current.delete(boardId);
+        processingQueueRef.current = false;
+        setSyncing(false);
+      }
+    },
+    [persistQueue, scheduleFlush, showToast],
+  );
+
+  const flushQueueRef = useRef(flushQueue);
+  flushQueueRef.current = flushQueue;
+
+  const mergeSnapshotWithQueue = useCallback(
+    (snapshot: Awaited<ReturnType<typeof fetchCloudBoards>>, userId: string) => {
+      const pending = queueRef.current.filter((item) => item.userId === userId);
+      const pendingDeletes = new Set(
+        pending.filter((item) => item.kind === 'delete').map((item) => item.boardId),
+      );
+      const pendingUpserts = new Map(
+        pending
+          .filter((item) => item.kind === 'upsert' && item.board)
+          .map((item) => [item.boardId, item]),
+      );
+      const merged: Board[] = [];
+      const nextVersions: Record<string, number> = {};
+      const nextRoles: Record<string, BoardRole> = { ...snapshot.roles };
+
+      for (const remote of snapshot.boards) {
+        if (pendingDeletes.has(remote.id)) continue;
+        const pendingItem = pendingUpserts.get(remote.id);
+        if (pendingItem?.board) {
+          merged.push(pendingItem.board);
+          dirtyRef.current.add(remote.id);
+          if (pendingItem.expectedVersion !== null) {
+            nextVersions[remote.id] = pendingItem.expectedVersion;
+          }
+        } else {
+          merged.push(remote);
+          nextVersions[remote.id] = snapshot.versions[remote.id];
+          dirtyRef.current.delete(remote.id);
+        }
+      }
+      for (const item of pending) {
+        if (item.kind !== 'upsert' || !item.board) continue;
+        if (merged.some((board) => board.id === item.boardId)) continue;
+        if (snapshot.invalidBoards.some((invalid) => invalid.id === item.boardId)) continue;
+        merged.unshift(item.board);
+        nextRoles[item.boardId] = nextRoles[item.boardId] ?? 'owner';
+        dirtyRef.current.add(item.boardId);
+        if (item.expectedVersion !== null) nextVersions[item.boardId] = item.expectedVersion;
+      }
+      versionsRef.current = nextVersions;
+      setBoards(merged);
+      setRoles(nextRoles);
+      setRecoveryItems(snapshot.invalidBoards);
+      if (snapshot.invalidBoards.length > 0) {
+        showToast('Um quadro da nuvem está inválido e foi isolado para recuperação.');
       }
     },
     [showToast],
-  );
-
-  const scheduleSave = useCallback(
-    (boardId: string) => {
-      dirtyRef.current.add(boardId);
-      if (timersRef.current[boardId]) clearTimeout(timersRef.current[boardId]);
-      timersRef.current[boardId] = setTimeout(() => {
-        void flushBoard(boardId);
-      }, SAVE_DEBOUNCE_MS);
-    },
-    [flushBoard],
   );
 
   const reload = useCallback(async () => {
@@ -260,19 +489,9 @@ export function useCloudBoards(
     const current = userRef.current;
     if (!supabase || !current) return;
     const snapshot = await fetchCloudBoards(supabase, current.id);
-    // Não pisa em edição local ainda não salva.
-    const merged = snapshot.boards.map((remote) => {
-      if (dirtyRef.current.has(remote.id)) {
-        const local = boardsRef.current.find((item) => item.id === remote.id);
-        return local ?? remote;
-      }
-      versionsRef.current[remote.id] = snapshot.versions[remote.id];
-      return remote;
-    });
-    setBoards(merged);
-    setRoles(snapshot.roles);
+    mergeSnapshotWithQueue(snapshot, current.id);
     return snapshot;
-  }, []);
+  }, [mergeSnapshotWithQueue]);
 
   const setSectionState = useCallback(
     (
@@ -414,12 +633,22 @@ export function useCloudBoards(
       supabaseRef.current = supabase;
 
       try {
+        const loadedQueue = loadSyncQueue(localStorage);
+        if (loadedQueue.errors.length > 0 && loadedQueue.raw) {
+          preserveCorruptRaw(localStorage, SYNC_BACKUP_KEY, loadedQueue.raw);
+          setRecoveryItems([{
+            id: 'sync-queue-raw', title: 'Fila de sincronização inválida',
+            source: 'sync-queue', raw: loadedQueue.raw, errors: loadedQueue.errors,
+          }]);
+          showToast('A fila de sincronização estava inválida e foi preservada para recuperação.');
+        }
+        queueRef.current = loadedQueue.queue;
+        setSyncQueue(loadedQueue.queue);
         const snapshot = await fetchCloudBoards(supabase, user.id);
         if (cancelled) return;
-        versionsRef.current = { ...snapshot.versions };
-        setBoards(snapshot.boards);
-        setRoles(snapshot.roles);
+        mergeSnapshotWithQueue(snapshot, user.id);
         refreshEmailInvites();
+        void flushQueue(true);
 
         const dismissed =
           localStorage.getItem(MIGRATION_DISMISSED_KEY + user.id) === '1';
@@ -432,8 +661,17 @@ export function useCloudBoards(
         }
       } catch {
         if (!cancelled) {
+          const pendingBoards = queueRef.current
+            .filter((item) => item.userId === user.id && item.kind === 'upsert' && item.board)
+            .map((item) => item.board as Board);
+          if (pendingBoards.length > 0) {
+            setBoards(pendingBoards);
+            setRoles(Object.fromEntries(pendingBoards.map((board) => [board.id, 'owner' as BoardRole])));
+          }
           showToast(
-            'Não consegui carregar seus quadros da nuvem. Verifique a conexão e tente de novo.',
+            pendingBoards.length > 0
+              ? 'Sem conexão com a nuvem. Mostrando alterações pendentes guardadas neste aparelho.'
+              : 'Não consegui carregar seus quadros da nuvem. Verifique a conexão e tente de novo.',
           );
         }
       } finally {
@@ -452,15 +690,44 @@ export function useCloudBoards(
             if (payload.eventType === 'DELETE') {
               const oldId = (payload.old as { id?: string })?.id;
               if (oldId) {
+                const pending = queueRef.current.find(
+                  (item) => item.userId === user.id && item.boardId === oldId,
+                );
+                if (pending?.kind === 'upsert') {
+                  persistQueue(markSyncConflict(queueRef.current, user.id, oldId));
+                  setSyncError('O quadro foi excluído na nuvem, mas há edição pendente neste aparelho.');
+                  showToast('O quadro foi excluído na nuvem. Sua edição pendente foi preservada para recuperação.');
+                  return;
+                }
+                if (pending?.kind === 'delete') {
+                  persistQueue(removeSyncItem(queueRef.current, user.id, oldId));
+                }
                 setBoards((current) => current.filter((item) => item.id !== oldId));
                 delete versionsRef.current[oldId];
+                dirtyRef.current.delete(oldId);
               }
               return;
             }
             const row = payload.new as CloudBoardRow;
+            if (
+              queueRef.current.some(
+                (item) => item.userId === user.id && item.boardId === row.id && item.kind === 'delete',
+              )
+            ) return;
             const knownVersion = versionsRef.current[row.id];
             if (knownVersion !== undefined && row.version <= knownVersion) return;
-            const remote = boardFromRow(row);
+            const parsed = parseCloudBoardRow(row);
+            if (!parsed.board) {
+              if (parsed.recoveryItem) {
+                setRecoveryItems((items) => [
+                  ...items.filter((item) => item.id !== row.id),
+                  parsed.recoveryItem as RecoveryItem,
+                ]);
+              }
+              showToast('Recebi um quadro inválido da nuvem e o isolei para recuperação.');
+              return;
+            }
+            const remote = parsed.board;
             if (dirtyRef.current.has(row.id)) {
               // Edição local em andamento: guarda para o aviso de
               // conflito em vez de apagar o que está sendo digitado.
@@ -550,7 +817,25 @@ export function useCloudBoards(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  /** Aplica mudança local, agenda salvamento e registra atividade. */
+  useEffect(() => {
+    if (!user) return;
+    const flush = () => { void flushQueue(true); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('online', flush);
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('online', flush);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [flushQueue, user?.id]);
+
+  /** Aplica mudança local, enfileira salvamento e registra atividade. */
   const mutate = useCallback(
     (
       boardId: string,
@@ -560,14 +845,22 @@ export function useCloudBoards(
         | { type: string; message: string }[],
     ) => {
       if (!canEditCloud(rolesRef.current[boardId])) return;
-      setBoards((current) =>
-        current.map((board) =>
-          board.id === boardId
-            ? { ...change(board), updatedAt: nowIso() }
-            : board,
-        ),
+      const currentBoard = boardsRef.current.find((board) => board.id === boardId);
+      if (!currentBoard) return;
+      const nextBoard = { ...change(currentBoard), updatedAt: nowIso() };
+      boardsRef.current = boardsRef.current.map((board) =>
+        board.id === boardId ? nextBoard : board,
       );
-      scheduleSave(boardId);
+      setBoards(boardsRef.current);
+      const queued = queueRef.current.find(
+        (item) => item.userId === userRef.current?.id && item.boardId === boardId,
+      );
+      enqueueBoard(
+        nextBoard,
+        queued?.kind === 'upsert'
+          ? queued.expectedVersion
+          : (versionsRef.current[boardId] ?? null),
+      );
       if (activityEvent) {
         const events = Array.isArray(activityEvent) ? activityEvent : [activityEvent];
         for (const event of events) {
@@ -575,81 +868,54 @@ export function useCloudBoards(
         }
       }
     },
-    [recordActivity, scheduleSave],
+    [enqueueBoard, recordActivity],
   );
 
   const createBoard = useCallback(
     (template: BoardTemplate, title: string) => {
       const board = boardFromTemplate(template, title);
-      const current = userRef.current;
-      setBoards((boardsNow) => [board, ...boardsNow]);
+      boardsRef.current = [board, ...boardsRef.current];
+      setBoards(boardsRef.current);
       setRoles((rolesNow) => ({ ...rolesNow, [board.id]: 'owner' }));
-      versionsRef.current[board.id] = 1;
-      if (current) {
-        void (async () => {
-          const supabase = supabaseRef.current ?? (await getSupabase());
-          if (!supabase) return;
-          supabaseRef.current = supabase;
-          return insertCloudBoard(supabase, board, current.id);
-        })()
-          .then((version) => {
-            if (version !== undefined) versionsRef.current[board.id] = version;
-            if (dirtyRef.current.has(board.id)) scheduleSave(board.id);
-          })
-          .catch(() => {
-            showToast(
-              'O quadro foi criado aqui, mas não consegui salvar na nuvem. Verifique a conexão.',
-            );
-          });
-      }
+      rolesRef.current = { ...rolesRef.current, [board.id]: 'owner' };
+      enqueueBoard(board, null);
       return board.id;
     },
-    [scheduleSave, showToast],
+    [enqueueBoard],
   );
 
   const deleteBoard = useCallback(
     (boardId: string) => {
       if (rolesRef.current[boardId] !== 'owner') return;
-      setBoards((current) => current.filter((board) => board.id !== boardId));
-      const supabase = supabaseRef.current;
-      if (supabase) {
-        deleteCloudBoard(supabase, boardId).catch(() => {
-          showToast('Não consegui excluir o quadro na nuvem. Tente de novo.');
-          void reload().catch(() => showToast('Não consegui atualizar os quadros em tempo real.'));
-        });
-      }
+      boardsRef.current = boardsRef.current.filter((board) => board.id !== boardId);
+      setBoards(boardsRef.current);
+      setConflicts((current) => {
+        const next = { ...current };
+        delete next[boardId];
+        return next;
+      });
+      enqueueDelete(boardId);
     },
-    [reload, showToast],
+    [enqueueDelete],
   );
 
   const acceptMigration = useCallback(() => {
-    const supabase = supabaseRef.current;
     const current = userRef.current;
-    if (!supabase || !current) return;
+    if (!current) return;
     const locals = localBoardsRef.current;
     setMigrationOffer(null);
-    void (async () => {
-      let sent = 0;
-      for (const local of locals) {
-        // Id novo na nuvem: o quadro local continua intacto no aparelho.
-        const copy: Board = { ...local, id: newId() };
-        try {
-          const version = await insertCloudBoard(supabase, copy, current.id);
-          versionsRef.current[copy.id] = version;
-          setBoards((boardsNow) => [copy, ...boardsNow]);
-          setRoles((rolesNow) => ({ ...rolesNow, [copy.id]: 'owner' }));
-          sent += 1;
-        } catch {
-          // Continua tentando os demais; avisa no fim.
-        }
-      }
-      showToast(
-        sent === locals.length
-          ? `${sent} ${sent === 1 ? 'quadro enviado' : 'quadros enviados'} para a sua conta.`
-          : `Enviei ${sent} de ${locals.length} quadros. Os demais continuam no aparelho.`,
-      );
-    })();
-  }, [showToast]);
+    for (const local of locals) {
+      const copy: Board = { ...local, id: newId() };
+      boardsRef.current = [copy, ...boardsRef.current];
+      rolesRef.current = { ...rolesRef.current, [copy.id]: 'owner' };
+      enqueueBoard(copy, null);
+    }
+    setBoards(boardsRef.current);
+    setRoles(rolesRef.current);
+    showToast(
+      `${locals.length} ${locals.length === 1 ? 'quadro entrou' : 'quadros entraram'} na fila de sincronização.`,
+    );
+  }, [enqueueBoard, showToast]);
 
   const dismissMigration = useCallback(() => {
     const current = userRef.current;
@@ -666,23 +932,39 @@ export function useCloudBoards(
   const resolveConflict = useCallback(
     (boardId: string, keepMine: boolean) => {
       const conflict = conflicts[boardId];
-      if (!conflict) return;
-      setConflicts((current) => {
-        const next = { ...current };
+      const current = userRef.current;
+      if (!conflict || !current) return;
+      setConflicts((conflictsNow) => {
+        const next = { ...conflictsNow };
         delete next[boardId];
         return next;
       });
       if (keepMine) {
-        // Salva a minha versão por cima, a partir da versão remota.
         versionsRef.current[boardId] = conflict.remoteVersion;
-        scheduleSave(boardId);
-        void flushBoard(boardId);
+        persistQueue(
+          queueRef.current.map((item) =>
+            item.userId === current.id && item.boardId === boardId
+              ? {
+                  ...item,
+                  expectedVersion: conflict.remoteVersion,
+                  blockedByConflict: false,
+                  attempts: 0,
+                  nextAttemptAt: Date.now(),
+                  lastError: undefined,
+                }
+              : item,
+          ),
+        );
+        setSyncError(null);
+        void flushQueue(true);
       } else {
         dirtyRef.current.delete(boardId);
+        persistQueue(removeSyncItem(queueRef.current, current.id, boardId));
+        setSyncError(null);
         applyRemoteBoard(conflict.remote, conflict.remoteVersion);
       }
     },
-    [applyRemoteBoard, conflicts, flushBoard, scheduleSave],
+    [applyRemoteBoard, conflicts, flushQueue, persistQueue],
   );
 
   const invite = useCallback(
@@ -828,7 +1110,11 @@ export function useCloudBoards(
       }
       try {
         await leaveBoardDb(supabase, boardId);
-        setBoards((current) => current.filter((board) => board.id !== boardId));
+        if (userRef.current) {
+          persistQueue(removeSyncItem(queueRef.current, userRef.current.id, boardId));
+        }
+        boardsRef.current = boardsRef.current.filter((board) => board.id !== boardId);
+        setBoards(boardsRef.current);
         setRoles((current) => {
           const next = { ...current };
           delete next[boardId];
@@ -847,12 +1133,47 @@ export function useCloudBoards(
     [loadCollaboration, showToast],
   );
 
+  const pendingForUser = syncQueue.filter((item) => item.userId === user?.id);
+  const syncState: SyncState = {
+    status:
+      pendingForUser.some((item) => item.blockedByConflict) ||
+      Object.keys(conflicts).length > 0
+        ? 'conflict'
+        : syncing
+          ? 'saving'
+          : pendingForUser.length > 0 && typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'offline'
+            : syncError && pendingForUser.length > 0
+              ? 'error'
+              : pendingForUser.length > 0
+                ? 'pending'
+                : 'idle',
+    pendingCount: pendingForUser.length,
+    lastError: syncError,
+    lastSyncedAt,
+  };
+
   return {
     boards,
     cloud: true,
     loading,
     toast,
     dismissToast: () => setToast(null),
+    syncState,
+    retrySync: () => { void flushQueue(true); },
+    recoveryItems,
+    exportRecovery: () =>
+      downloadRecoveryExport([
+        ...recoveryItems,
+        ...pendingForUser.map((item) => ({
+          id: item.boardId,
+          title: item.board?.title ?? 'Exclusão pendente',
+          source: 'sync-queue' as const,
+          raw: item,
+          errors: item.lastError ? [item.lastError] : [],
+        })),
+      ]),
+    dismissRecovery: () => setRecoveryItems([]),
     roleFor: (boardId) => roles[boardId] ?? null,
     createBoard,
     renameBoard: (boardId, title) =>

@@ -1,0 +1,240 @@
+import type { Board } from '../types.ts';
+import { validateBoard } from './documentValidation.ts';
+
+export type SyncOperationKind = 'upsert' | 'delete' | 'activity';
+
+export interface SyncQueueItem {
+  id: string;
+  userId: string;
+  boardId: string;
+  kind: SyncOperationKind;
+  /** Snapshot mais recente; ausente em exclusão. */
+  board?: Board;
+  activity?: { type: string; message: string };
+  /** null = quadro ainda não existe na nuvem (insert). */
+  expectedVersion: number | null;
+  attempts: number;
+  nextAttemptAt: number;
+  createdAt: number;
+  updatedAt: number;
+  lastError?: string;
+  blockedByConflict?: boolean;
+}
+
+export const SYNC_QUEUE_KEY = 'flowboard.syncQueue.v1';
+export const MAX_SYNC_ATTEMPTS_BEFORE_LONG_BACKOFF = 8;
+
+export function syncBackoffMs(attempts: number): number {
+  const exponent = Math.min(Math.max(attempts - 1, 0), 8);
+  return Math.min(5 * 60_000, 1_000 * 2 ** exponent);
+}
+
+/**
+ * Enfileira coalescendo por usuário+quadro: só o estado final importa.
+ * Excluir um quadro que ainda nem foi inserido cancela as duas operações;
+ * editar depois de excluir (ressurreição local explícita) vira upsert.
+ */
+export function enqueueSync(
+  queue: SyncQueueItem[],
+  item: Omit<SyncQueueItem, 'id' | 'attempts' | 'nextAttemptAt' | 'createdAt' | 'updatedAt'> &
+    Partial<Pick<SyncQueueItem, 'attempts' | 'nextAttemptAt' | 'createdAt' | 'updatedAt'>>,
+  now = Date.now(),
+): SyncQueueItem[] {
+  const existing = item.kind === 'activity'
+    ? undefined
+    : queue.find(
+        (candidate) =>
+          candidate.userId === item.userId &&
+          candidate.boardId === item.boardId &&
+          candidate.kind !== 'activity',
+      );
+  const rest = queue.filter((candidate) => candidate !== existing);
+
+  if (
+    existing?.kind === 'upsert' &&
+    existing.expectedVersion === null &&
+    item.kind === 'delete'
+  ) {
+    return rest;
+  }
+
+  const next: SyncQueueItem = {
+    id: existing?.id ?? (item.kind === 'activity' ? `${item.userId}:${item.boardId}:activity:${now}:${Math.random().toString(36).slice(2)}` : `${item.userId}:${item.boardId}`),
+    userId: item.userId,
+    boardId: item.boardId,
+    kind: item.kind,
+    board: item.kind === 'upsert' ? item.board : undefined,
+    activity: item.kind === 'activity' ? item.activity : undefined,
+    expectedVersion:
+      item.kind === 'upsert' && existing?.kind === 'upsert'
+        ? existing.expectedVersion
+        : item.expectedVersion,
+    attempts: item.attempts ?? existing?.attempts ?? 0,
+    nextAttemptAt: item.nextAttemptAt ?? now,
+    createdAt: item.createdAt ?? existing?.createdAt ?? now,
+    updatedAt: item.updatedAt ?? now,
+    lastError: item.lastError,
+    blockedByConflict: item.blockedByConflict ?? false,
+  };
+  return [...rest, next].sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export function removeSyncItem(
+  queue: SyncQueueItem[],
+  userId: string,
+  boardId: string,
+): SyncQueueItem[] {
+  return queue.filter((item) => item.userId !== userId || item.boardId !== boardId);
+}
+
+export function markSyncFailure(
+  queue: SyncQueueItem[],
+  userId: string,
+  boardId: string,
+  error: unknown,
+  now = Date.now(),
+): SyncQueueItem[] {
+  return queue.map((item) => {
+    if (item.userId !== userId || item.boardId !== boardId) return item;
+    const attempts = item.attempts + 1;
+    return {
+      ...item,
+      attempts,
+      nextAttemptAt: now + syncBackoffMs(attempts),
+      updatedAt: now,
+      lastError: error instanceof Error ? error.message : String(error),
+    };
+  });
+}
+
+export function markSyncConflict(
+  queue: SyncQueueItem[],
+  userId: string,
+  boardId: string,
+  now = Date.now(),
+): SyncQueueItem[] {
+  return queue.map((item) =>
+    item.userId === userId && item.boardId === boardId
+      ? { ...item, blockedByConflict: true, updatedAt: now, lastError: 'Conflito de versão.' }
+      : item,
+  );
+}
+
+export function dueSyncItems(
+  queue: SyncQueueItem[],
+  userId: string,
+  now = Date.now(),
+  force = false,
+): SyncQueueItem[] {
+  return queue.filter(
+    (item) =>
+      item.userId === userId &&
+      !item.blockedByConflict &&
+      (force || item.nextAttemptAt <= now),
+  );
+}
+
+export function serializeSyncQueue(queue: SyncQueueItem[]): string {
+  return JSON.stringify({ version: 1, items: queue });
+}
+
+export function parseSyncQueue(raw: string | null): {
+  queue: SyncQueueItem[];
+  errors: string[];
+} {
+  if (!raw) return { queue: [], errors: [] };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { queue: [], errors: ['Fila de sincronização corrompida (JSON inválido).'] };
+  }
+  const items =
+    typeof parsed === 'object' && parsed !== null && 'items' in parsed
+      ? (parsed as { items?: unknown }).items
+      : parsed;
+  if (!Array.isArray(items)) {
+    return { queue: [], errors: ['Fila de sincronização corrompida (formato inválido).'] };
+  }
+
+  const queue: SyncQueueItem[] = [];
+  const errors: string[] = [];
+  items.forEach((rawItem, index) => {
+    if (typeof rawItem !== 'object' || rawItem === null) {
+      errors.push(`Item ${index} da fila é inválido.`);
+      return;
+    }
+    const item = rawItem as Partial<SyncQueueItem>;
+    if (
+      typeof item.userId !== 'string' ||
+      typeof item.boardId !== 'string' ||
+      (item.kind !== 'upsert' && item.kind !== 'delete' && item.kind !== 'activity') ||
+      !(item.expectedVersion === null || typeof item.expectedVersion === 'number')
+    ) {
+      errors.push(`Item ${index} da fila é inválido.`);
+      return;
+    }
+    let board: Board | undefined;
+    let activity: SyncQueueItem['activity'];
+    if (item.kind === 'activity') {
+      if (
+        typeof item.activity?.type !== 'string' ||
+        typeof item.activity?.message !== 'string'
+      ) {
+        errors.push(`Atividade pendente ${item.boardId} está inválida.`);
+        return;
+      }
+      activity = item.activity;
+    }
+    if (item.kind === 'upsert') {
+      const validation = validateBoard(item.board);
+      if (!validation.ok || !validation.board || validation.board.id !== item.boardId) {
+        errors.push(`Quadro pendente ${item.boardId} está inválido e foi preservado para recuperação.`);
+        return;
+      }
+      board = validation.board;
+    }
+    queue.push({
+      id: typeof item.id === 'string' ? item.id : `${item.userId}:${item.boardId}`,
+      userId: item.userId,
+      boardId: item.boardId,
+      kind: item.kind,
+      board,
+      activity,
+      expectedVersion: item.expectedVersion,
+      attempts: typeof item.attempts === 'number' ? item.attempts : 0,
+      nextAttemptAt: typeof item.nextAttemptAt === 'number' ? item.nextAttemptAt : 0,
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+      updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now(),
+      lastError: typeof item.lastError === 'string' ? item.lastError : undefined,
+      blockedByConflict: item.blockedByConflict === true,
+    });
+  });
+  return { queue, errors };
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function loadSyncQueue(storage: StorageLike): {
+  queue: SyncQueueItem[];
+  errors: string[];
+  raw: string | null;
+} {
+  const raw = storage.getItem(SYNC_QUEUE_KEY);
+  return { ...parseSyncQueue(raw), raw };
+}
+
+/** Retorna false em quota/indisponibilidade em vez de fingir que persistiu. */
+export function saveSyncQueue(storage: StorageLike, queue: SyncQueueItem[]): boolean {
+  try {
+    if (queue.length === 0) storage.removeItem(SYNC_QUEUE_KEY);
+    else storage.setItem(SYNC_QUEUE_KEY, serializeSyncQueue(queue));
+    return true;
+  } catch {
+    return false;
+  }
+}

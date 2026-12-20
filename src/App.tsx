@@ -157,6 +157,12 @@ export default function App() {
   }
 
   async function signOut() {
+    if (session?.kind === 'user' && cloudStore.syncState.pendingCount > 0) {
+      cloudStore.retrySync();
+      setSessionNotice(
+        'Há alterações pendentes guardadas neste aparelho. Elas continuam na fila para a sua conta após entrar novamente.',
+      );
+    }
     if (session?.kind === 'user') {
       try {
         const supabase = await getSupabase();
@@ -273,6 +279,39 @@ export default function App() {
         <div className="invite-banner" role="alert">
           <span>{sessionNotice}</span>
           <button type="button" onClick={() => setSessionNotice(null)}>Fechar</button>
+        </div>
+      )}
+
+      {store.syncState.status !== 'idle' && (
+        <div className="invite-banner invite-banner-actions sync-banner" role="status">
+          <span>
+            {store.syncState.status === 'saving'
+              ? 'Sincronizando alterações…'
+              : store.syncState.status === 'conflict'
+                ? 'Há um conflito de sincronização aguardando sua escolha.'
+                : store.syncState.status === 'offline'
+                  ? `${store.syncState.pendingCount} alteração(ões) guardada(s) neste aparelho, aguardando conexão.`
+                  : store.syncState.status === 'error'
+                    ? `${store.syncState.pendingCount} alteração(ões) pendente(s). A sincronização será tentada de novo.`
+                    : `${store.syncState.pendingCount} alteração(ões) aguardando sincronização.`}
+          </span>
+          <span className="invite-banner-buttons">
+            <button type="button" onClick={store.retrySync}>Tentar agora</button>
+            <button type="button" onClick={store.exportRecovery}>Exportar recuperação</button>
+          </span>
+        </div>
+      )}
+
+      {store.recoveryItems.length > 0 && (
+        <div className="invite-banner invite-banner-actions recovery-banner" role="alert">
+          <span>
+            {store.recoveryItems.length} item(ns) inválido(s) foi(foram) isolado(s)
+            para recuperação, sem sobrescrever o original.
+          </span>
+          <span className="invite-banner-buttons">
+            <button type="button" onClick={store.exportRecovery}>Baixar bruto</button>
+            <button type="button" onClick={store.dismissRecovery}>Entendi</button>
+          </span>
         </div>
       )}
 
