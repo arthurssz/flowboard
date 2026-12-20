@@ -60,7 +60,7 @@ implementação.
 
 ## Etapa 5 — Revisão, segurança e correções 🔎
 - [x] Auditoria completa de produto, código, segurança e LGPD (20/12/2026)
-- [ ] Corrigir documentação e issues para refletir o estado real
+- [x] Corrigir documentação e issues para refletir o estado real
 - [ ] Reconciliar schema real e app sem apagar dados
 - [ ] Parar de engolir erros em Compartilhar, Atividades e convites
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API

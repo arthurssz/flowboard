@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5 em revisão/correções, começando pela documentação  
-**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5 under review/fixes, starting with documentation
+**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5 em revisão/correções; documentação corrigida após auditoria  
+**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5 under review/fixes; documentation corrected after audit
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
