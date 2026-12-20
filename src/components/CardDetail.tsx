@@ -24,6 +24,7 @@ interface CardDetailProps {
   onCreateLabel: (name: string, color: LabelColor) => string;
   onDeleteLabel: (labelId: string) => void;
   onClose: () => void;
+  onStartFocus?: () => void;
   /** Leitor: vê tudo, não altera nada (o banco também bloqueia). */
   readOnly?: boolean;
 }
@@ -45,6 +46,7 @@ export function CardDetail({
   onCreateLabel,
   onDeleteLabel,
   onClose,
+  onStartFocus,
   readOnly,
 }: CardDetailProps) {
   const [titleDraft, setTitleDraft] = useState(card.title);
@@ -486,6 +488,12 @@ export function CardDetail({
           </div>
           )}
         </section>
+
+        {onStartFocus && (
+          <button type="button" className="btn btn-primary detail-focus-button" onClick={onStartFocus}>
+            Iniciar foco nesta tarefa
+          </button>
+        )}
 
         <p className="detail-autosave">
           {readOnly

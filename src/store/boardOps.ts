@@ -1,7 +1,18 @@
 import {
+  applyChecklistAutomation,
+  applyMoveAutomations,
+  completeCard,
+  prioritizeDueSoon,
+  setAutomation,
+  type AutomationResult,
+} from '../lib/automations';
+import { todayKey } from '../lib/dates';
+import {
   emptyCard,
   newId,
+  nowIso,
   type Board,
+  type BoardAutomations,
   type Card,
   type Label,
   type LabelColor,
@@ -52,19 +63,26 @@ export function addCardOp(
   const clean = title.trim();
   if (!clean) return { board, card: null };
   const card = emptyCard(clean);
-  return {
-    card,
-    board: {
-      ...board,
-      lists: board.lists.map((list) =>
-        list.id === listId ? { ...list, cards: [...list.cards, card] } : list,
-      ),
-    },
+  const withCard = {
+    ...board,
+    lists: board.lists.map((list) =>
+      list.id === listId ? { ...list, cards: [...list.cards, card] } : list,
+    ),
   };
+  return { card, board: prioritizeDueSoon(withCard, todayKey()) };
 }
 
-export function updateCardOp(board: Board, cardId: string, patch: Partial<Card>): Board {
-  return {
+export function updateCardWithAutomations(
+  board: Board,
+  cardId: string,
+  patch: Partial<Card>,
+): AutomationResult {
+  const before = findCard(board, cardId);
+  const wasComplete = Boolean(
+    before?.card.checklist.length &&
+      before.card.checklist.every((item) => item.done),
+  );
+  const updated = {
     ...board,
     lists: board.lists.map((list) => ({
       ...list,
@@ -73,6 +91,14 @@ export function updateCardOp(board: Board, cardId: string, patch: Partial<Card>)
       ),
     })),
   };
+  if (patch.checklist) {
+    return applyChecklistAutomation(updated, cardId, wasComplete, todayKey(), nowIso());
+  }
+  return { board: prioritizeDueSoon(updated, todayKey()), events: [] };
+}
+
+export function updateCardOp(board: Board, cardId: string, patch: Partial<Card>): Board {
+  return updateCardWithAutomations(board, cardId, patch).board;
 }
 
 export function deleteCardOp(board: Board, cardId: string): Board {
@@ -108,6 +134,37 @@ export function moveCardOp(
   const index = Math.max(0, Math.min(toIndex, target.cards.length));
   target.cards.splice(index, 0, card);
   return { ...board, lists };
+}
+
+export function moveCardWithAutomations(
+  board: Board,
+  cardId: string,
+  toListId: string,
+  toIndex: number,
+): AutomationResult {
+  const before = findCard(board, cardId);
+  const moved = moveCardOp(board, cardId, toListId, toIndex);
+  if (!before) return { board: moved, events: [] };
+  return applyMoveAutomations(
+    moved,
+    cardId,
+    before.listId,
+    toListId,
+    todayKey(),
+    nowIso(),
+  );
+}
+
+export function completeCardOp(board: Board, cardId: string): AutomationResult {
+  return completeCard(board, cardId, todayKey(), nowIso());
+}
+
+export function setBoardAutomationOp(
+  board: Board,
+  key: keyof BoardAutomations,
+  enabled: boolean,
+): Board {
+  return setAutomation(board, key, enabled, todayKey());
 }
 
 export function createLabelOp(

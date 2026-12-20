@@ -8,3 +8,14 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <App />
   </StrictMode>,
 );
+
+
+// PWA: registra somente em produção e na mesma origem. O service
+// worker não intercepta Supabase/autenticação (ver public/sw.js).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Instalação/offline são progressivos; o app continua sem SW.
+    });
+  });
+}

@@ -22,7 +22,7 @@ implementação.
 - [x] Busca e filtros dentro do quadro (arrastar pausa durante o filtro)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 
-## Etapa 3 — Colaboração ✅
+## Etapa 3 — Colaboração ✅ construída
 - [x] Quadros na nuvem (Supabase) com sincronização; demo continua local
 - [x] Convite por e-mail e por link (token com hash no banco, expiração)
 - [x] Papéis: dono, editor e leitor (leitor somente leitura, imposto
@@ -31,14 +31,27 @@ implementação.
       sobrescrever edição alheia
 - [x] Histórico de atividades do quadro
 - [x] Migração dos quadros locais para a conta no primeiro login
-- [ ] Aplicar a migration no Supabase e publicar a demo para testar
-      com duas pessoas (passo manual, ver supabase/README.md)
+- [x] Migration aplicada no projeto Supabase real e tabelas verificadas
+- [ ] Publicar a demo, ligar variáveis/domínio e testar login, sincronização,
+      convites, papéis e tempo real com duas contas
 
-## Etapa 4 — Diferenciais e acabamento
-- [ ] Calendário de prazos
-- [ ] Estatísticas de produtividade
-- [ ] Automações (ex.: mover para "Feito" conclui a tarefa)
-- [ ] Modo foco com Pomodoro
-- [ ] App instalável no Android (PWA)
-- [ ] Testes automáticos e integração contínua
-- [ ] Documentação completa em português e inglês
+## Etapa 4 — Diferenciais e acabamento ✅ construída
+- [x] Calendário mensal com agenda do dia e abertura direta do cartão
+- [x] Estatísticas no Perfil e por quadro, sem inventar histórico antigo
+- [x] Automações prontas por quadro, ligáveis/desligáveis
+- [x] Modo foco com Pomodoro, presets e tempos personalizados
+- [x] App instalável no Android (PWA) e abertura offline do app carregado
+- [x] Testes automáticos ampliados e integração contínua
+- [x] Documentação completa em português e inglês
+- [ ] Publicação da demo e teste no celular com login real
+
+## Etapa 5 — Revisão, segurança e correções 🔎
+- [ ] Repetir a análise completa de produto, código, segurança e LGPD
+- [ ] Testar colaboração e RLS com duas contas reais
+- [ ] Corrigir sincronização, recuperação e risco de perda de dados
+- [ ] Validar limites/estrutura do documento e histórico de atividades
+- [ ] Revisar convites, exposição de e-mail e aceite explícito
+- [ ] Exportação, exclusão de conta, retenção e limpeza de dados
+- [ ] Política de privacidade, termos e canal do titular
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes
+- [ ] Só abrir para outras pessoas depois desta etapa

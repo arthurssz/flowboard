@@ -7,6 +7,9 @@ build/
 .next/
 out/
 
+# Ícones PNG gerados por scripts/generate-icons.mjs
+public/icons/*.png
+
 # Variáveis de ambiente — NUNCA versionar valores reais
 # Environment variables — NEVER commit real values
 .env

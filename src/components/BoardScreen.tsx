@@ -25,17 +25,23 @@ import {
   type CurrentUser,
 } from '../types';
 import { ActivityPanel } from './ActivityPanel';
+import { AutomationsPanel } from './AutomationsPanel';
 import { CardDetail } from './CardDetail';
 import { CardOverlay } from './CardItem';
 import { Column } from './Column';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ShareDialog, avatarColor } from './ShareDialog';
+import { StatsPanel } from './StatsPanel';
+import type { FocusSessionRecord } from '../lib/stats';
 
 interface BoardScreenProps {
   board: Board;
   store: BoardsStore;
   currentUser: CurrentUser;
+  focusHistory: FocusSessionRecord[];
+  initialCardId?: string;
   onBack: () => void;
+  onStartFocus: (boardId: string, cardId?: string) => void;
 }
 
 interface BoardFilter {
@@ -62,7 +68,7 @@ const EMPTY_FILTER: BoardFilter = {
  * filtrada geraria posições confusas nos cartões ocultos. A barra
  * de filtros avisa isso e limpar o filtro reativa o arrastar.
  */
-export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenProps) {
+export function BoardScreen({ board, store, currentUser, focusHistory, initialCardId, onBack, onStartFocus }: BoardScreenProps) {
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [activeColumn, setActiveColumn] = useState(0);
   const [addingList, setAddingList] = useState(false);
@@ -71,9 +77,11 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
   const [renamingBoard, setRenamingBoard] = useState(false);
   const [boardDraft, setBoardDraft] = useState(board.title);
   const [filter, setFilter] = useState<BoardFilter>(EMPTY_FILTER);
-  const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [openCardId, setOpenCardId] = useState<string | null>(initialCardId ?? null);
   const [sharing, setSharing] = useState(false);
   const [showingActivity, setShowingActivity] = useState(false);
+  const [showingStats, setShowingStats] = useState(false);
+  const [showingAutomations, setShowingAutomations] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const role = store.roleFor(board.id);
@@ -387,6 +395,22 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
           </button>
         )}
 
+        <div className="board-action-row" aria-label="Ferramentas do quadro">
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setShowingStats(true)}>
+            Estatísticas
+          </button>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => setShowingAutomations(true)}>
+            Automações
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-small"
+onClick={() => onStartFocus(board.id)}
+          >
+            Foco
+          </button>
+        </div>
+
         <div className="search-box board-search">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" fill="none" strokeWidth="2" />
@@ -500,6 +524,7 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
               totalCards={board.lists[index].cards.length}
               filtering={filtering}
               readOnly={readOnly}
+              highlightDueSoon={board.automations.prioritizeDueSoon}
               onAddCard={(listId, title) => store.addCard(board.id, listId, title)}
               onOpenCard={setOpenCardId}
               onRenameList={(listId, title) => store.renameList(board.id, listId, title)}
@@ -602,9 +627,28 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
             store.deleteLabel(board.id, labelId);
           }}
           onClose={() => setOpenCardId(null)}
+          onStartFocus={() => onStartFocus(board.id, openCard.card.id)}
           readOnly={readOnly}
         />
       )}
+      {showingStats && (
+        <StatsPanel
+          boards={[board]}
+          board={board}
+          focusHistory={focusHistory}
+          onClose={() => setShowingStats(false)}
+        />
+      )}
+
+      {showingAutomations && (
+        <AutomationsPanel
+          board={board}
+          readOnly={readOnly}
+          onChange={(key, enabled) => store.setAutomation(board.id, key, enabled)}
+          onClose={() => setShowingAutomations(false)}
+        />
+      )}
+
       {sharing && store.cloud && (
         <ShareDialog
           board={board}

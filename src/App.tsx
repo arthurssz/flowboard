@@ -3,8 +3,12 @@ import { BoardScreen } from './components/BoardScreen';
 import { BoardsScreen } from './components/BoardsScreen';
 import { BottomNav } from './components/BottomNav';
 import { CalendarScreen } from './components/CalendarScreen';
+import { CardDetail } from './components/CardDetail';
+import { FocusScreen } from './components/FocusScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { ProfileScreen } from './components/ProfileScreen';
+import { usePomodoro } from './hooks/usePomodoro';
+import { formatTimer } from './lib/pomodoro';
 import { getSupabase, isSupabaseConfigured } from './lib/supabase';
 import { useBoards } from './store/useBoards';
 import { useCloudBoards } from './store/useCloudBoards';
@@ -47,6 +51,11 @@ export default function App() {
     }
   });
   const inviteAttemptedRef = useRef<string | null>(null);
+  const pomodoro = usePomodoro();
+  const [calendarCard, setCalendarCard] = useState<{
+    boardId: string;
+    cardId: string;
+  } | null>(null);
 
   const cloudUser =
     session?.kind === 'user'
@@ -154,6 +163,35 @@ export default function App() {
       ? store.boards.find((board) => board.id === screen.boardId)
       : undefined;
 
+  const calendarSelection = calendarCard
+    ? (() => {
+        const board = store.boards.find((item) => item.id === calendarCard.boardId);
+        if (!board) return null;
+        for (const list of board.lists) {
+          const card = list.cards.find((item) => item.id === calendarCard.cardId);
+          if (card) return { board, list, card };
+        }
+        return null;
+      })()
+    : null;
+
+  function startFocus(boardId: string, cardId?: string) {
+    const board = store.boards.find((item) => item.id === boardId);
+    const card = cardId
+      ? board?.lists.flatMap((list) => list.cards).find((item) => item.id === cardId)
+      : undefined;
+    if (board && card) {
+      pomodoro.selectTask({
+        boardId,
+        cardId: card.id,
+        boardTitle: board.title,
+        cardTitle: card.title,
+      });
+    }
+    setCalendarCard(null);
+    setScreen({ name: 'focus', boardId, cardId });
+  }
+
   const currentUser =
     session.kind === 'user'
       ? { id: session.id, name: session.name ?? session.email ?? 'Você' }
@@ -184,7 +222,9 @@ export default function App() {
             board={openBoard}
             store={store}
             currentUser={currentUser}
+            focusHistory={pomodoro.history}
             onBack={() => setScreen({ name: 'boards' })}
+            onStartFocus={startFocus}
           />
         ) : (
           <BoardsScreen
@@ -194,16 +234,95 @@ export default function App() {
           />
         ))}
 
-      {screen.name === 'calendar' && <CalendarScreen />}
+      {screen.name === 'calendar' && (
+        <CalendarScreen
+          boards={store.boards}
+          onOpenCard={(boardId, cardId) => setCalendarCard({ boardId, cardId })}
+        />
+      )}
+
+      {screen.name === 'focus' && (
+        <FocusScreen
+          pomodoro={pomodoro}
+          onBack={() =>
+            setScreen(
+              screen.boardId
+                ? { name: 'board', boardId: screen.boardId }
+                : { name: 'profile' },
+            )
+          }
+          canCompleteTask={
+            !pomodoro.state.task ||
+            store.roleFor(pomodoro.state.task.boardId) !== 'viewer'
+          }
+          onTaskCompleted={(boardId, cardId) => store.completeCard(boardId, cardId)}
+        />
+      )}
 
       {screen.name === 'profile' && (
         <ProfileScreen
           session={session}
-          boardCount={store.boards.length}
+          boards={store.boards}
+          focusHistory={pomodoro.history}
           onSignOut={signOut}
           onResetDemoData={localStore.resetDemoData}
+          onOpenFocus={() => setScreen({ name: 'focus' })}
         />
       )}
+
+      {calendarSelection && (
+        <CardDetail
+          card={calendarSelection.card}
+          listTitle={calendarSelection.list.title}
+          listDone={calendarSelection.list.isDone}
+          labels={calendarSelection.board.labels}
+          currentUser={currentUser}
+          onUpdate={(patch) =>
+            store.updateCard(calendarSelection.board.id, calendarSelection.card.id, patch)
+          }
+          onDelete={() => {
+            store.deleteCard(calendarSelection.board.id, calendarSelection.card.id);
+            setCalendarCard(null);
+          }}
+          onCreateLabel={(name, color) =>
+            store.createLabel(calendarSelection.board.id, name, color)
+          }
+          onDeleteLabel={(labelId) =>
+            store.deleteLabel(calendarSelection.board.id, labelId)
+          }
+          onClose={() => setCalendarCard(null)}
+          onStartFocus={() =>
+            startFocus(calendarSelection.board.id, calendarSelection.card.id)
+          }
+          readOnly={store.roleFor(calendarSelection.board.id) === 'viewer'}
+        />
+      )}
+
+      {screen.name !== 'focus' &&
+        (pomodoro.state.status === 'running' ||
+          pomodoro.state.status === 'paused' ||
+          pomodoro.state.status === 'awaitingTaskAnswer') && (
+          <button
+            type="button"
+            className="focus-mini"
+            onClick={() =>
+              setScreen({
+                name: 'focus',
+                boardId: pomodoro.state.task?.boardId,
+                cardId: pomodoro.state.task?.cardId,
+              })
+            }
+          >
+            <span>
+              {pomodoro.state.status === 'awaitingTaskAnswer'
+                ? 'Foco concluído'
+                : pomodoro.state.phase === 'focus'
+                  ? 'Focando'
+                  : 'Pausa'}
+            </span>
+            <strong>{formatTimer(pomodoro.remainingMs)}</strong>
+          </button>
+        )}
 
       {store.toast && (
         <button

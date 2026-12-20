@@ -71,6 +71,12 @@ export interface Card {
   checklist: ChecklistItem[];
   comments: CardComment[];
   createdAt: string;
+  /**
+   * Quando o cartão entrou numa lista de conclusão (Etapa 4).
+   * Cartões antigos concluídos antes desta etapa ficam sem valor:
+   * não inventamos uma data histórica que não foi registrada.
+   */
+  completedAt?: string | null;
 }
 
 export interface BoardList {
@@ -84,12 +90,30 @@ export interface BoardList {
   cards: Card[];
 }
 
+/** Automações prontas da Etapa 4, configuradas por quadro. */
+export interface BoardAutomations {
+  /** Mover para a lista de conclusão marca toda a checklist. */
+  completeChecklistOnDone: boolean;
+  /** Completar a checklist move para Revisão (ou conclusão). */
+  moveOnChecklistComplete: boolean;
+  /** Prazo atrasado/hoje/amanhã destaca e sobe na lista. */
+  prioritizeDueSoon: boolean;
+}
+
+export const DEFAULT_BOARD_AUTOMATIONS: BoardAutomations = {
+  completeChecklistOnDone: true,
+  moveOnChecklistComplete: true,
+  prioritizeDueSoon: true,
+};
+
 export interface Board {
   id: string;
   title: string;
   /** Etiquetas reutilizáveis deste quadro. */
   labels: Label[];
   lists: BoardList[];
+  /** Regras prontas da Etapa 4; documentos antigos recebem o padrão. */
+  automations: BoardAutomations;
   createdAt: string;
   updatedAt: string;
 }
@@ -151,7 +175,8 @@ export type Screen =
   | { name: 'boards' }
   | { name: 'board'; boardId: string }
   | { name: 'calendar' }
-  | { name: 'profile' };
+  | { name: 'profile' }
+  | { name: 'focus'; boardId?: string; cardId?: string };
 
 /** Gera um id único sem depender de biblioteca externa. */
 export function newId(): string {
@@ -177,5 +202,6 @@ export function emptyCard(title: string): Card {
     checklist: [],
     comments: [],
     createdAt: nowIso(),
+    completedAt: null,
   };
 }

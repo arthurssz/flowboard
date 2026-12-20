@@ -7,7 +7,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "description": "FlowBoard \u2014 collaborative Kanban board built with React, TypeScript and Supabase.",
+  "description": "FlowBoard — collaborative Kanban board built with React, TypeScript and Supabase.",
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -18,12 +18,18 @@
   "name": "flowboard",
   "private": true,
   "scripts": {
-    "build": "tsc -b && vite build",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "predev": "npm run generate:icons",
     "dev": "vite",
+    "prebuild": "npm run generate:icons",
+    "build": "tsc -b && vite build",
+    "prepreview": "npm run generate:icons",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "node --test src/lib/permissions.test.ts"
+    "test": "node --test src/lib/permissions.test.ts src/lib/calendar.test.ts src/lib/stats.test.ts src/lib/automations.test.ts src/lib/pomodoro.test.ts",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "lint": "npm run typecheck && npm run check:secrets"
   },
   "type": "module",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

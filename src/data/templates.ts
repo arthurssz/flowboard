@@ -6,6 +6,7 @@ import {
   type Board,
   type BoardList,
   type Card,
+  DEFAULT_BOARD_AUTOMATIONS,
   type Label,
 } from '../types';
 
@@ -84,6 +85,7 @@ export function boardFromTemplate(template: BoardTemplate, title: string): Board
     title: title.trim() || template.name,
     labels: [],
     lists,
+    automations: { ...DEFAULT_BOARD_AUTOMATIONS },
     createdAt: nowIso(),
     updatedAt: nowIso(),
   };
@@ -159,6 +161,7 @@ export function demoBoards(): Board[] {
       id: newId(),
       title: 'Portfólio',
       labels: [dev, ux, deploy, login],
+      automations: { ...DEFAULT_BOARD_AUTOMATIONS },
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [
@@ -181,6 +184,7 @@ export function demoBoards(): Board[] {
       id: newId(),
       title: 'Estudos',
       labels: [estudo],
+      automations: { ...DEFAULT_BOARD_AUTOMATIONS },
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [
@@ -224,6 +228,7 @@ export function demoBoards(): Board[] {
       id: newId(),
       title: 'Pessoal',
       labels: [],
+      automations: { ...DEFAULT_BOARD_AUTOMATIONS },
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [

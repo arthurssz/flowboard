@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { boardFromTemplate, demoBoards, type BoardTemplate } from '../data/templates';
 import {
+  DEFAULT_BOARD_AUTOMATIONS,
   newId,
   nowIso,
   type ActivityEntry,
   type Board,
+  type BoardAutomations,
   type BoardInvite,
   type BoardMember,
   type BoardRole,
@@ -15,14 +17,16 @@ import {
 import {
   addCardOp,
   addListOp,
+  completeCardOp,
   createLabelOp,
   deleteCardOp,
   deleteLabelOp,
   deleteListOp,
-  moveCardOp,
+  moveCardWithAutomations,
   renameBoardOp,
   renameListOp,
-  updateCardOp,
+  setBoardAutomationOp,
+  updateCardWithAutomations,
 } from './boardOps';
 
 /**
@@ -85,17 +89,31 @@ export function normalizeBoards(raw: unknown): Board[] {
             checklist: Array.isArray(rawCard.checklist) ? rawCard.checklist : [],
             comments: Array.isArray(rawCard.comments) ? rawCard.comments : [],
             createdAt: rawCard.createdAt ?? nowIso(),
+            completedAt:
+              typeof rawCard.completedAt === 'string' ? rawCard.completedAt : null,
           };
         },
       );
       return { ...list, cards };
     });
 
+    const rawAutomations = (board as Partial<Board>).automations;
     return {
       id: board.id ?? newId(),
       title: board.title ?? 'Quadro',
       labels,
       lists,
+      automations: {
+        completeChecklistOnDone:
+          rawAutomations?.completeChecklistOnDone ??
+          DEFAULT_BOARD_AUTOMATIONS.completeChecklistOnDone,
+        moveOnChecklistComplete:
+          rawAutomations?.moveOnChecklistComplete ??
+          DEFAULT_BOARD_AUTOMATIONS.moveOnChecklistComplete,
+        prioritizeDueSoon:
+          rawAutomations?.prioritizeDueSoon ??
+          DEFAULT_BOARD_AUTOMATIONS.prioritizeDueSoon,
+      },
       createdAt: board.createdAt ?? nowIso(),
       updatedAt: board.updatedAt ?? nowIso(),
     };
@@ -146,6 +164,14 @@ export interface BoardsStore {
   createLabel: (boardId: string, name: string, color: LabelColor) => string;
   /** Exclui a etiqueta do quadro e de todos os cartões. */
   deleteLabel: (boardId: string, labelId: string) => void;
+  /** Liga/desliga uma automação pronta deste quadro. */
+  setAutomation: (
+    boardId: string,
+    key: keyof BoardAutomations,
+    enabled: boolean,
+  ) => void;
+  /** Move o cartão para a lista de conclusão (usado pelo Pomodoro). */
+  completeCard: (boardId: string, cardId: string) => void;
   resetDemoData: () => void;
 
   // ----- Colaboração (Etapa 3; no demo ficam vazios/indisponíveis) -----
@@ -271,7 +297,7 @@ export function useBoards(): BoardsStore {
 
   const updateCard = useCallback(
     (boardId: string, cardId: string, patch: Partial<Card>) =>
-      updateBoard(boardId, (board) => updateCardOp(board, cardId, patch)),
+      updateBoard(boardId, (board) => updateCardWithAutomations(board, cardId, patch).board),
     [updateBoard],
   );
 
@@ -283,7 +309,7 @@ export function useBoards(): BoardsStore {
 
   const moveCard = useCallback(
     (boardId: string, cardId: string, toListId: string, toIndex: number) =>
-      updateBoard(boardId, (board) => moveCardOp(board, cardId, toListId, toIndex)),
+      updateBoard(boardId, (board) => moveCardWithAutomations(board, cardId, toListId, toIndex).board),
     [updateBoard],
   );
 
@@ -303,6 +329,20 @@ export function useBoards(): BoardsStore {
   const deleteLabel = useCallback(
     (boardId: string, labelId: string) =>
       updateBoard(boardId, (board) => deleteLabelOp(board, labelId)),
+    [updateBoard],
+  );
+
+  const setAutomation = useCallback(
+    (boardId: string, key: keyof BoardAutomations, enabled: boolean) => {
+      updateBoard(boardId, (board) => setBoardAutomationOp(board, key, enabled));
+    },
+    [updateBoard],
+  );
+
+  const completeCard = useCallback(
+    (boardId: string, cardId: string) => {
+      updateBoard(boardId, (board) => completeCardOp(board, cardId).board);
+    },
     [updateBoard],
   );
 
@@ -329,6 +369,8 @@ export function useBoards(): BoardsStore {
     moveCard,
     createLabel,
     deleteLabel,
+    setAutomation,
+    completeCard,
     resetDemoData,
     ...noCollaboration,
   };

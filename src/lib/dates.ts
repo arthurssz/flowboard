@@ -113,3 +113,59 @@ export function relativeTime(iso: string): string {
   if (days < 30) return `há ${days} dias`;
   return new Date(iso).toLocaleDateString('pt-BR');
 }
+
+/** Valida uma chave AAAA-MM-DD sem converter para outro fuso. */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/** Componentes locais de uma chave AAAA-MM-DD. */
+export function parseDateKey(key: string): { year: number; month: number; day: number } {
+  const [year, month, day] = key.split('-').map(Number);
+  return { year, month, day };
+}
+
+/** Soma dias a uma chave usando UTC apenas como calendário abstrato. */
+export function addDaysToKey(key: string, offset: number): string {
+  const { year, month, day } = parseDateKey(key);
+  const date = new Date(Date.UTC(year, month - 1, day + offset));
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+/** Diferença b - a em dias de calendário. */
+export function diffDateKeys(a: string, b: string): number {
+  const pa = parseDateKey(a);
+  const pb = parseDateKey(b);
+  return Math.round(
+    (Date.UTC(pb.year, pb.month - 1, pb.day) -
+      Date.UTC(pa.year, pa.month - 1, pa.day)) /
+      86_400_000,
+  );
+}
+
+/** Chave local do dia de um timestamp ISO, ou null se inválido. */
+export function localDateKeyFromIso(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : toKey(date);
+}
+
+/** Nome do mês/ano em pt-BR para o cabeçalho do calendário. */
+export function monthLabel(year: number, month: number): string {
+  const label = new Date(year, month - 1, 1).toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

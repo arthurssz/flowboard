@@ -1,16 +1,18 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { dueInfo } from '../lib/dates';
+import { isDueSoon } from '../lib/automations';
+import { dueInfo, todayKey } from '../lib/dates';
 import { LABEL_COLORS, PRIORITY_LABELS, type Card, type Label } from '../types';
 
 interface CardFaceProps {
   card: Card;
   labels: Label[];
   done?: boolean;
+  highlightDueSoon?: boolean;
 }
 
 /** Conteúdo visível do cartão: etiquetas, título e metadados. */
-export function CardFace({ card, labels, done }: CardFaceProps) {
+export function CardFace({ card, labels, done, highlightDueSoon }: CardFaceProps) {
   const cardLabels = labels.filter((label) => card.labelIds.includes(label.id));
   const checklistDone = card.checklist.filter((item) => item.done).length;
   const due = card.dueDate ? dueInfo(card.dueDate, done) : null;
@@ -44,6 +46,9 @@ export function CardFace({ card, labels, done }: CardFaceProps) {
       <span className={done ? 'card-title card-title-done' : 'card-title'}>
         {card.title}
       </span>
+      {highlightDueSoon && isDueSoon(card, todayKey(), done) && (
+        <span className="card-due-soon-badge">Prazo próximo</span>
+      )}
 
       {hasMeta && (
         <span className="card-meta">
@@ -77,6 +82,7 @@ interface CardItemProps {
   done?: boolean;
   /** Com filtro ativo o arrastar pausa (ver BoardScreen). */
   dragDisabled?: boolean;
+  highlightDueSoon?: boolean;
   onOpen: (cardId: string) => void;
 }
 
@@ -90,6 +96,7 @@ export function CardItem({
   labels,
   done,
   dragDisabled,
+  highlightDueSoon,
   onOpen,
 }: CardItemProps) {
   const {
@@ -114,6 +121,7 @@ export function CardItem({
     'card',
     isDragging ? 'card-dragging' : '',
     dragDisabled ? 'card-static' : '',
+    highlightDueSoon && isDueSoon(card, todayKey(), done) ? 'card-due-soon' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -127,7 +135,7 @@ export function CardItem({
       {...listeners}
       onClick={() => onOpen(card.id)}
     >
-      <CardFace card={card} labels={labels} done={done} />
+      <CardFace card={card} labels={labels} done={done} highlightDueSoon={highlightDueSoon} />
     </li>
   );
 }

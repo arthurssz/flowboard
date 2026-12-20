@@ -27,6 +27,7 @@ import {
   nowIso,
   type ActivityEntry,
   type Board,
+  type BoardAutomations,
   type BoardInvite,
   type BoardMember,
   type BoardRole,
@@ -35,15 +36,17 @@ import {
 import {
   addCardOp,
   addListOp,
+  completeCardOp,
   createLabelOp,
   deleteCardOp,
   deleteLabelOp,
   deleteListOp,
   findCard,
-  moveCardOp,
+  moveCardWithAutomations,
   renameBoardOp,
   renameListOp,
-  updateCardOp,
+  setBoardAutomationOp,
+  updateCardWithAutomations,
 } from './boardOps';
 import type { BoardsStore } from './useBoards';
 
@@ -419,7 +422,9 @@ export function useCloudBoards(
     (
       boardId: string,
       change: (board: Board) => Board,
-      activityEvent?: { type: string; message: string },
+      activityEvent?:
+        | { type: string; message: string }
+        | { type: string; message: string }[],
     ) => {
       if (!canEdit(rolesRef.current[boardId] ?? null)) return;
       setBoards((current) =>
@@ -431,7 +436,10 @@ export function useCloudBoards(
       );
       scheduleSave(boardId);
       if (activityEvent) {
-        recordActivity(boardId, activityEvent.type, activityEvent.message);
+        const events = Array.isArray(activityEvent) ? activityEvent : [activityEvent];
+        for (const event of events) {
+          recordActivity(boardId, event.type, event.message);
+        }
       }
     },
     [recordActivity, scheduleSave],
@@ -636,15 +644,26 @@ export function useCloudBoards(
         found !== null &&
         patch.comments !== undefined &&
         patch.comments.length > found.card.comments.length;
+      const automationEvents = board
+        ? updateCardWithAutomations(board, cardId, patch).events.map((message) => ({
+            type: 'automation',
+            message,
+          }))
+        : [];
       mutate(
         boardId,
-        (current) => updateCardOp(current, cardId, patch),
-        commented && found
-          ? {
-              type: 'card_commented',
-              message: `comentou em “${found.card.title}”`,
-            }
-          : undefined,
+        (current) => updateCardWithAutomations(current, cardId, patch).board,
+        [
+          ...(commented && found
+            ? [
+                {
+                  type: 'card_commented',
+                  message: `comentou em “${found.card.title}”`,
+                },
+              ]
+            : []),
+          ...automationEvents,
+        ],
       );
     },
     deleteCard: (boardId, cardId) => {
@@ -663,15 +682,25 @@ export function useCloudBoards(
       const found = board ? findCard(board, cardId) : null;
       const targetTitle = board?.lists.find((list) => list.id === toListId)?.title;
       const changedList = found !== null && found.listId !== toListId;
+      const automationEvents = board
+        ? moveCardWithAutomations(board, cardId, toListId, toIndex).events.map(
+            (message) => ({ type: 'automation', message }),
+          )
+        : [];
       mutate(
         boardId,
-        (current) => moveCardOp(current, cardId, toListId, toIndex),
-        changedList && found
-          ? {
-              type: 'card_moved',
-              message: `moveu “${found.card.title}” para ${targetTitle ?? 'outra lista'}`,
-            }
-          : undefined,
+        (current) => moveCardWithAutomations(current, cardId, toListId, toIndex).board,
+        [
+          ...(changedList && found
+            ? [
+                {
+                  type: 'card_moved',
+                  message: `moveu “${found.card.title}” para ${targetTitle ?? 'outra lista'}`,
+                },
+              ]
+            : []),
+          ...automationEvents,
+        ],
       );
     },
     createLabel: (boardId, name, color: LabelColor) => {
@@ -685,6 +714,22 @@ export function useCloudBoards(
     },
     deleteLabel: (boardId, labelId) =>
       mutate(boardId, (board) => deleteLabelOp(board, labelId)),
+    setAutomation: (boardId, key: keyof BoardAutomations, enabled: boolean) => {
+      mutate(boardId, (board) => setBoardAutomationOp(board, key, enabled), {
+        type: 'automation',
+        message: `${enabled ? 'ativou' : 'desativou'} uma automação do quadro`,
+      });
+    },
+    completeCard: (boardId, cardId) => {
+      const board = boardsRef.current.find((item) => item.id === boardId);
+      const events = board
+        ? completeCardOp(board, cardId).events.map((message) => ({
+            type: 'automation',
+            message,
+          }))
+        : [];
+      mutate(boardId, (current) => completeCardOp(current, cardId).board, events);
+    },
     resetDemoData: () => undefined,
 
     membersFor: (boardId) => members[boardId] ?? [],

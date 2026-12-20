@@ -45,7 +45,8 @@ const ITEMS: { name: Screen['name']; label: string; icon: ReactElement }[] = [
  * A busca fica no topo da tela de quadros, onde é usada de verdade.
  */
 export function BottomNav({ screen, onNavigate }: BottomNavProps) {
-  const active = screen.name === 'board' ? 'boards' : screen.name;
+  const active =
+    screen.name === 'board' ? 'boards' : screen.name === 'focus' ? 'profile' : screen.name;
 
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">

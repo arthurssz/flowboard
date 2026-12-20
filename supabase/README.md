@@ -52,7 +52,7 @@ domínio público em **Authorized JavaScript origins** quando publicar.
 | Tabela | Papel |
 | --- | --- |
 | `profiles` | Nome/e-mail/avatar de quem tem conta (criado no login). |
-| `boards` | Um quadro: dono, título, **documento jsonb** (listas, cartões, etiquetas, checklist, comentários) e `version`. |
+| `boards` | Um quadro: dono, título, **documento jsonb** (listas, cartões, etiquetas, checklist, comentários, automações) e `version`. |
 | `board_members` | Quem participa e com qual papel: `owner`, `editor`, `viewer`. |
 | `board_invites` | Convites por e-mail/link. Guarda só o **hash SHA-256** do token. |
 | `activity_log` | Histórico do quadro (criado, membro entrou, cartão criado/movido/comentado). |

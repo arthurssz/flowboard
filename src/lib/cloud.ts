@@ -21,7 +21,7 @@ export interface CloudBoardRow {
   id: string;
   owner_id: string;
   title: string;
-  document: { labels?: unknown; lists?: unknown };
+  document: { labels?: unknown; lists?: unknown; automations?: unknown };
   version: number;
   created_at: string;
   updated_at: string;
@@ -34,6 +34,7 @@ export function boardFromRow(row: CloudBoardRow): Board {
       title: row.title,
       labels: row.document?.labels,
       lists: row.document?.lists,
+      automations: row.document?.automations,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     },
@@ -44,8 +45,13 @@ export function boardFromRow(row: CloudBoardRow): Board {
 export function documentFromBoard(board: Board): {
   labels: Board['labels'];
   lists: Board['lists'];
+  automations: Board['automations'];
 } {
-  return { labels: board.labels, lists: board.lists };
+  return {
+    labels: board.labels,
+    lists: board.lists,
+    automations: board.automations,
+  };
 }
 
 /** SHA-256 em hexadecimal — o banco guarda só o hash do token. */

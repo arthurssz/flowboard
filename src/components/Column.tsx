@@ -13,6 +13,7 @@ interface ColumnProps {
   filtering?: boolean;
   /** Leitor em quadro compartilhado: sem editar, arrastar ou excluir. */
   readOnly?: boolean;
+  highlightDueSoon?: boolean;
   onAddCard: (listId: string, title: string) => void;
   onOpenCard: (cardId: string) => void;
   onRenameList: (listId: string, title: string) => void;
@@ -29,6 +30,7 @@ export function Column({
   totalCards,
   filtering,
   readOnly,
+  highlightDueSoon,
   onAddCard,
   onOpenCard,
   onRenameList,
@@ -129,6 +131,7 @@ export function Column({
               labels={labels}
               done={list.isDone}
               dragDisabled={filtering || readOnly}
+              highlightDueSoon={highlightDueSoon}
               onOpen={onOpenCard}
             />
           ))}
