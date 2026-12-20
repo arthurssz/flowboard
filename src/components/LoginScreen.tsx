@@ -3,13 +3,15 @@ import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface LoginScreenProps {
   onEnterDemo: () => void;
+  /** Chegou por link de convite: entrar com Google aceita o convite. */
+  invitePending?: boolean;
 }
 
 /**
  * Tela de entrada: prévia do app antes de entrar, Google como ação
  * principal e modo demo como alternativa sem compromisso.
  */
-export function LoginScreen({ onEnterDemo }: LoginScreenProps) {
+export function LoginScreen({ onEnterDemo, invitePending }: LoginScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +29,7 @@ export function LoginScreen({ onEnterDemo }: LoginScreenProps) {
     setNotice(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: window.location.origin + window.location.pathname },
     });
     if (error) {
       setLoading(false);
@@ -44,7 +46,9 @@ export function LoginScreen({ onEnterDemo }: LoginScreenProps) {
         </div>
         <h1 className="login-title">FlowBoard</h1>
         <p className="login-subtitle">
-          Veja como seus projetos ficam organizados — depois entre em segundos.
+          {invitePending
+            ? 'Você foi convidado para um quadro. Entre com Google para aceitar o convite.'
+            : 'Veja como seus projetos ficam organizados — depois entre em segundos.'}
         </p>
 
         <div className="login-preview" aria-hidden="true">

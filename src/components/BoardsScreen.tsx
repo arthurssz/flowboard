@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { BoardTemplate } from '../data/templates';
 import { boardDueAlerts } from '../lib/dates';
+import { canDeleteBoard } from '../lib/permissions';
 import { boardProgress, type BoardsStore } from '../store/useBoards';
-import type { Board } from '../types';
+import { ROLE_LABELS, type Board } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NewBoardDialog } from './NewBoardDialog';
 
@@ -77,6 +78,35 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
         </div>
       </header>
 
+      {store.migrationOffer && (
+        <div className="migration-banner" role="status">
+          <p>
+            <strong>Enviar seus quadros deste aparelho para a conta?</strong>
+            <span>
+              {store.migrationOffer.count}{' '}
+              {store.migrationOffer.count === 1 ? 'quadro local' : 'quadros locais'}{' '}
+              serão copiados para a nuvem. Os originais continuam no aparelho.
+            </span>
+          </p>
+          <div className="conflict-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-small"
+              onClick={store.acceptMigration}
+            >
+              Enviar para a conta
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              onClick={store.dismissMigration}
+            >
+              Agora não
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="search-box">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="7" fill="none" strokeWidth="2" />
@@ -91,7 +121,11 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
         />
       </div>
 
-      {visibleBoards.length === 0 ? (
+      {store.loading ? (
+        <div className="empty-state">
+          <p>Carregando seus quadros da nuvem…</p>
+        </div>
+      ) : visibleBoards.length === 0 ? (
         <div className="empty-state">
           <p>
             {search
@@ -117,6 +151,9 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                   </span>
                   <span className="board-card-meta">
                     {total} {total === 1 ? 'tarefa' : 'tarefas'} · {updatedLabel(board)}
+                    {store.roleFor(board.id) &&
+                      store.roleFor(board.id) !== 'owner' &&
+                      ` · compartilhado com você (${ROLE_LABELS[store.roleFor(board.id)!].toLowerCase()})`}
                   </span>
                   {alerts.total > 0 && (
                     <span className="board-due-badge">
@@ -132,6 +169,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                     <span style={{ width: `${percent}%` }} />
                   </span>
                 </button>
+                {canDeleteBoard(store.roleFor(board.id)) && (
                 <button
                   type="button"
                   className="icon-button board-delete"
@@ -148,6 +186,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                     />
                   </svg>
                 </button>
+                )}
               </li>
             );
           })}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -14,18 +14,22 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { boardDueAlerts, dueInfo } from '../lib/dates';
+import { isReadOnly } from '../lib/permissions';
 import type { BoardsStore } from '../store/useBoards';
 import {
   LABEL_COLORS,
   type Board,
   type BoardList,
   type Card,
+  ROLE_LABELS,
   type CurrentUser,
 } from '../types';
+import { ActivityPanel } from './ActivityPanel';
 import { CardDetail } from './CardDetail';
 import { CardOverlay } from './CardItem';
 import { Column } from './Column';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ShareDialog, avatarColor } from './ShareDialog';
 
 interface BoardScreenProps {
   board: Board;
@@ -68,7 +72,20 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
   const [boardDraft, setBoardDraft] = useState(board.title);
   const [filter, setFilter] = useState<BoardFilter>(EMPTY_FILTER);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [showingActivity, setShowingActivity] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const role = store.roleFor(board.id);
+  const readOnly = isReadOnly(role);
+  const members = store.membersFor(board.id);
+  const hasConflict = store.conflictFor(board.id);
+
+  // Na nuvem, carrega membros/atividades ao abrir o quadro.
+  useEffect(() => {
+    if (store.cloud) store.loadCollaboration(board.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board.id, store.cloud]);
 
   // Toque: segurar um instante antes de arrastar, para a rolagem da
   // tela continuar funcionando com um deslize rápido.
@@ -151,7 +168,7 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
    */
   function handleDragOver(event: DragOverEvent) {
     const { active, over } = event;
-    if (!over || filtering) return;
+    if (!over || filtering || readOnly) return;
 
     const cardId = String(active.id);
     const fromList = findList(cardId);
@@ -174,7 +191,7 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveCard(null);
-    if (!over || active.id === over.id || filtering) return;
+    if (!over || active.id === over.id || filtering || readOnly) return;
 
     const cardId = String(active.id);
     const list = findList(cardId);
@@ -259,6 +276,8 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
                 if (event.key === 'Escape') setRenamingBoard(false);
               }}
             />
+          ) : readOnly ? (
+            <span className="board-title board-title-static">{board.title}</span>
           ) : (
             <button
               type="button"
@@ -273,11 +292,88 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
             </button>
           )}
           <p className="screen-subtitle">
-            {totalCards} {totalCards === 1 ? 'tarefa' : 'tarefas'} · deslize para ver
-            as etapas
+            {totalCards} {totalCards === 1 ? 'tarefa' : 'tarefas'}
+            {role ? ` · você é ${ROLE_LABELS[role].toLowerCase()}` : ' · deslize para ver as etapas'}
           </p>
         </div>
+        {store.cloud && (
+          <div className="board-header-actions">
+            {members.length > 0 && (
+              <button
+                type="button"
+                className="member-avatars"
+                aria-label="Quem participa do quadro"
+                onClick={() => setSharing(true)}
+              >
+                {members.slice(0, 3).map((member) => (
+                  <span
+                    key={member.userId}
+                    className="avatar member-avatar"
+                    style={{ background: avatarColor(member.userId) }}
+                    aria-hidden="true"
+                  >
+                    {member.name.charAt(0).toUpperCase()}
+                  </span>
+                ))}
+                {members.length > 3 && (
+                  <span className="avatar member-avatar member-avatar-more" aria-hidden="true">
+                    +{members.length - 3}
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-outline btn-small board-share-button"
+              onClick={() => {
+                store.loadCollaboration(board.id);
+                setSharing(true);
+              }}
+            >
+              Compartilhar
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Histórico de atividades"
+              onClick={() => {
+                store.loadCollaboration(board.id);
+                setShowingActivity(true);
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="none" strokeWidth="2" />
+                <path d="M12 7v5l3 2" fill="none" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        )}
       </header>
+
+      {hasConflict && (
+        <div className="conflict-banner" role="alert">
+          <p>
+            <strong>Este quadro mudou em outro aparelho.</strong> Suas edições
+            ainda não salvas estão aqui — escolha qual versão manter.
+          </p>
+          <div className="conflict-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-small"
+              onClick={() => store.resolveConflict(board.id, true)}
+            >
+              Manter a minha
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              onClick={() => store.resolveConflict(board.id, false)}
+            >
+              Usar a da nuvem
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="board-tools">
         {alerts.total > 0 && !filter.onlyDue && (
@@ -403,6 +499,7 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
               labels={board.labels}
               totalCards={board.lists[index].cards.length}
               filtering={filtering}
+              readOnly={readOnly}
               onAddCard={(listId, title) => store.addCard(board.id, listId, title)}
               onOpenCard={setOpenCardId}
               onRenameList={(listId, title) => store.renameList(board.id, listId, title)}
@@ -410,7 +507,7 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
             />
           ))}
 
-          {!filtering && (
+          {!filtering && !readOnly && (
             <section className="column column-add-list" aria-label="Adicionar lista">
               {addingList ? (
                 <div className="add-card-form">
@@ -505,6 +602,23 @@ export function BoardScreen({ board, store, currentUser, onBack }: BoardScreenPr
             store.deleteLabel(board.id, labelId);
           }}
           onClose={() => setOpenCardId(null)}
+          readOnly={readOnly}
+        />
+      )}
+      {sharing && store.cloud && (
+        <ShareDialog
+          board={board}
+          store={store}
+          currentUserId={currentUser.id}
+          onClose={() => setSharing(false)}
+        />
+      )}
+
+      {showingActivity && store.cloud && (
+        <ActivityPanel
+          board={board}
+          store={store}
+          onClose={() => setShowingActivity(false)}
         />
       )}
     </main>

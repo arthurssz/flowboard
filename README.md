@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** ✅ Etapas 1 e 2 concluídas · 🚧 Etapas 3–4 em andamento
-**Status:** ✅ Stages 1 and 2 complete · 🚧 Stages 3–4 in progress
+**Status:** ✅ Etapas 1–3 construídas · 🚧 Etapa 4 em andamento
+**Status:** ✅ Stages 1–3 built · 🚧 Stage 4 in progress
 
 ## Sobre o projeto · About
 
@@ -34,7 +34,10 @@ color, and thumb-first navigation.
 - [x] Checklist com progresso e comentários dentro do cartão
 - [x] Busca e filtros dentro do quadro (vencendo, alta prioridade, etiqueta)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
-- [ ] Colaboração: convites, papéis e tempo real
+- [x] Colaboração: quadros na nuvem com sincronização em tempo real,
+      convite por e-mail e por link, papéis de dono/editor/leitor
+      (leitor somente leitura), histórico de atividades e migração
+      dos quadros locais para a conta no primeiro login
 - [ ] Calendário de prazos, estatísticas, automações e Pomodoro
 - [ ] App instalável no Android (PWA)
 
@@ -57,6 +60,9 @@ app roda em **modo demo** com dados de exemplo.
 2. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e
    `VITE_SUPABASE_ANON_KEY` com os valores do seu projeto.
 3. Reinicie `npm run dev`. O botão "Continuar com Google" passa a funcionar.
+4. Para a colaboração (Etapa 3), aplique a migration do banco seguindo
+   [supabase/README.md](supabase/README.md) — um passo manual único no
+   SQL Editor do Supabase.
 
 ## Tecnologias · Tech stack
 
@@ -69,13 +75,32 @@ app roda em **modo demo** com dados de exemplo.
 
 ```
 src/
-  components/   Telas e peças da interface (login, quadros, Kanban…)
+  components/   Telas e peças da interface (login, quadros, Kanban,
+                compartilhar, atividades…)
   data/         Modelos prontos e dados de exemplo do modo demo
-  lib/          Cliente do Supabase (sob demanda) e utilidades de prazo
-  store/        Estado dos quadros e persistência local
+  lib/          Cliente do Supabase (sob demanda), colaboração,
+                permissões por papel e utilidades de prazo
+  store/        Estado dos quadros: demo local e nuvem sincronizada
   types.ts      Modelo de dados
   styles.css    Sistema visual (cores, espaçamentos, componentes)
+supabase/       Migration SQL da colaboração + guia de aplicação
 ```
+
+## Arquitetura da colaboração · Collaboration architecture
+
+O conteúdo de cada quadro (listas, cartões, etiquetas) é um documento
+JSON versionado; membros, papéis, convites e histórico são tabelas
+relacionais protegidas por Row Level Security. Edições simultâneas
+usam concorrência otimista: ninguém sobrescreve o trabalho de outra
+pessoa em silêncio — o app avisa e a pessoa escolhe a versão.
+Detalhes e trade-offs em [supabase/README.md](supabase/README.md).
+
+Each board's content (lists, cards, labels) is a versioned JSON
+document; members, roles, invites and activity are relational tables
+protected by Row Level Security. Simultaneous edits use optimistic
+concurrency: nobody silently overwrites someone else's work — the app
+warns and the person picks which version to keep. Details and
+trade-offs in [supabase/README.md](supabase/README.md).
 
 ## Segurança · Security
 

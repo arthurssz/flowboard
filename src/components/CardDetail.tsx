@@ -24,6 +24,8 @@ interface CardDetailProps {
   onCreateLabel: (name: string, color: LabelColor) => string;
   onDeleteLabel: (labelId: string) => void;
   onClose: () => void;
+  /** Leitor: vê tudo, não altera nada (o banco também bloqueia). */
+  readOnly?: boolean;
 }
 
 const PRIORITIES: (Priority | null)[] = [null, 'low', 'medium', 'high'];
@@ -43,6 +45,7 @@ export function CardDetail({
   onCreateLabel,
   onDeleteLabel,
   onClose,
+  readOnly,
 }: CardDetailProps) {
   const [titleDraft, setTitleDraft] = useState(card.title);
   const [checklistDraft, setChecklistDraft] = useState('');
@@ -137,6 +140,7 @@ export function CardDetail({
             </svg>
             {listTitle}
           </button>
+          {!readOnly && (
           <button
             type="button"
             className="icon-button detail-delete"
@@ -153,6 +157,7 @@ export function CardDetail({
               />
             </svg>
           </button>
+          )}
         </header>
 
         <textarea
@@ -161,6 +166,7 @@ export function CardDetail({
           rows={2}
           maxLength={200}
           aria-label="Título do cartão"
+          readOnly={readOnly}
           onChange={(event) => {
             setTitleDraft(event.target.value);
             if (event.target.value.trim()) {
@@ -180,6 +186,7 @@ export function CardDetail({
               className="text-input detail-date"
               value={card.dueDate ?? ''}
               aria-label="Prazo do cartão"
+              disabled={readOnly}
               onChange={(event) =>
                 onUpdate({ dueDate: event.target.value || null })
               }
@@ -189,7 +196,7 @@ export function CardDetail({
                 {due.label} · {longDate(card.dueDate)}
               </span>
             )}
-            {card.dueDate && (
+            {card.dueDate && !readOnly && (
               <button
                 type="button"
                 className="detail-clear"
@@ -213,6 +220,7 @@ export function CardDetail({
                       : 'segmented-item'
                   }
                   aria-pressed={card.priority === priority}
+                  disabled={readOnly}
                   onClick={() => onUpdate({ priority })}
                 >
                   {priority ? PRIORITY_LABELS[priority] : 'Sem'}
@@ -242,6 +250,7 @@ export function CardDetail({
                     type="button"
                     className="label-chip-main"
                     aria-pressed={applied}
+                    disabled={readOnly}
                     onClick={() => toggleLabel(label.id)}
                   >
                     <span
@@ -252,6 +261,7 @@ export function CardDetail({
                     {label.name}
                     {applied && <span aria-hidden="true">✓</span>}
                   </button>
+                  {!readOnly && (
                   <button
                     type="button"
                     className="label-chip-delete"
@@ -260,10 +270,11 @@ export function CardDetail({
                   >
                     ×
                   </button>
+                  )}
                 </span>
               );
             })}
-            {!creatingLabel && (
+            {!creatingLabel && !readOnly && (
               <button
                 type="button"
                 className="label-chip label-chip-new"
@@ -331,6 +342,7 @@ export function CardDetail({
             rows={4}
             maxLength={2000}
             aria-label="Descrição do cartão"
+            readOnly={readOnly}
             onChange={(event) => onUpdate({ description: event.target.value })}
           />
         </section>
@@ -357,6 +369,7 @@ export function CardDetail({
                   className={item.done ? 'check-box check-box-done' : 'check-box'}
                   aria-label={item.done ? `Desmarcar ${item.text}` : `Marcar ${item.text}`}
                   aria-pressed={item.done}
+                  disabled={readOnly}
                   onClick={() =>
                     onUpdate({
                       checklist: card.checklist.map((entry) =>
@@ -372,6 +385,7 @@ export function CardDetail({
                 <span className={item.done ? 'checklist-text checklist-text-done' : 'checklist-text'}>
                   {item.text}
                 </span>
+                {!readOnly && (
                 <button
                   type="button"
                   className="icon-button checklist-delete"
@@ -384,9 +398,11 @@ export function CardDetail({
                 >
                   ×
                 </button>
+                )}
               </li>
             ))}
           </ul>
+          {!readOnly && (
           <div className="inline-add">
             <input
               className="text-input"
@@ -408,6 +424,7 @@ export function CardDetail({
               Adicionar
             </button>
           </div>
+          )}
         </section>
 
         <section>
@@ -430,7 +447,7 @@ export function CardDetail({
                   </p>
                   <p className="comment-text">{comment.text}</p>
                 </div>
-                {comment.authorId === currentUser.id && (
+                {comment.authorId === currentUser.id && !readOnly && (
                   <button
                     type="button"
                     className="icon-button checklist-delete"
@@ -447,6 +464,7 @@ export function CardDetail({
               </li>
             ))}
           </ul>
+          {!readOnly && (
           <div className="comment-composer">
             <textarea
               className="text-input"
@@ -466,9 +484,14 @@ export function CardDetail({
               Comentar
             </button>
           </div>
+          )}
         </section>
 
-        <p className="detail-autosave">Tudo é salvo automaticamente.</p>
+        <p className="detail-autosave">
+          {readOnly
+            ? 'Você está como leitor neste quadro: somente leitura.'
+            : 'Tudo é salvo automaticamente.'}
+        </p>
       </div>
 
       {deletingCard && (

@@ -1,9 +1,11 @@
 /**
- * Modelo de dados do FlowBoard (Etapas 1 e 2).
+ * Modelo de dados do FlowBoard.
  *
- * Na Etapa 3, estas mesmas entidades passam a viver no Supabase
- * (tabelas `boards`, `lists`, `cards`, `labels`...), então os nomes
- * já seguem o formato que será usado no banco.
+ * O conteúdo do quadro (listas, cartões, etiquetas) é um documento
+ * único: no aparelho (demo) ele vive no localStorage; na nuvem
+ * (Etapa 3) vive em `boards.document` (jsonb) no Supabase, com
+ * membros, convites e atividades em tabelas relacionais protegidas
+ * por Row Level Security. Veja supabase/README.md.
  */
 
 export type Priority = 'low' | 'medium' | 'high';
@@ -92,10 +94,51 @@ export interface Board {
   updatedAt: string;
 }
 
+/** Papel de uma pessoa dentro de um quadro compartilhado. */
+export type BoardRole = 'owner' | 'editor' | 'viewer';
+
+export const ROLE_LABELS: Record<BoardRole, string> = {
+  owner: 'Dono',
+  editor: 'Editor',
+  viewer: 'Leitor',
+};
+
+/** Membro de um quadro na nuvem (com nome para exibir o avatar). */
+export interface BoardMember {
+  userId: string;
+  role: BoardRole;
+  name: string;
+  email: string | null;
+  avatarUrl: string | null;
+  joinedAt: string;
+}
+
+/** Convite pendente (por e-mail ou por link). */
+export interface BoardInvite {
+  id: string;
+  boardId: string;
+  email: string | null;
+  role: Exclude<BoardRole, 'owner'>;
+  status: 'pending' | 'accepted' | 'revoked';
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** Registro do histórico de atividades do quadro. */
+export interface ActivityEntry {
+  id: string;
+  boardId: string;
+  actorId: string | null;
+  actorName: string;
+  type: string;
+  message: string;
+  createdAt: string;
+}
+
 /** Como a pessoa entrou no app. */
 export type Session =
   | { kind: 'demo' }
-  | { kind: 'user'; email: string | null; name: string | null };
+  | { kind: 'user'; id: string; email: string | null; name: string | null };
 
 /** Identidade usada como autora de comentários. */
 export interface CurrentUser {

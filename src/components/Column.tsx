@@ -11,6 +11,8 @@ interface ColumnProps {
   totalCards: number;
   /** Filtro ativo: arrastar pausado e adicionar cartão oculto. */
   filtering?: boolean;
+  /** Leitor em quadro compartilhado: sem editar, arrastar ou excluir. */
+  readOnly?: boolean;
   onAddCard: (listId: string, title: string) => void;
   onOpenCard: (cardId: string) => void;
   onRenameList: (listId: string, title: string) => void;
@@ -26,6 +28,7 @@ export function Column({
   labels,
   totalCards,
   filtering,
+  readOnly,
   onAddCard,
   onOpenCard,
   onRenameList,
@@ -39,7 +42,7 @@ export function Column({
   const { setNodeRef, isOver } = useDroppable({
     id: `list:${list.id}`,
     data: { type: 'list', listId: list.id },
-    disabled: filtering,
+    disabled: filtering || readOnly,
   });
 
   function submitCard() {
@@ -56,7 +59,7 @@ export function Column({
 
   return (
     <section
-      className={isOver && !filtering ? 'column column-over' : 'column'}
+      className={isOver && !filtering && !readOnly ? 'column column-over' : 'column'}
       aria-label={list.title}
     >
       <header className="column-header">
@@ -74,24 +77,27 @@ export function Column({
               if (event.key === 'Escape') setRenaming(false);
             }}
           />
-        ) : (
-          <button
-            type="button"
-            className="column-name"
-            title="Renomear lista"
-            onClick={() => {
-              setNameDraft(list.title);
-              setRenaming(true);
-            }}
-          >
-            {list.title}
-          </button>
+        ) : readOnly ? (
+            <span className="column-name column-name-static">{list.title}</span>
+          ) : (
+            <button
+              type="button"
+              className="column-name"
+              title="Renomear lista"
+              onClick={() => {
+                setNameDraft(list.title);
+                setRenaming(true);
+              }}
+            >
+              {list.title}
+            </button>
         )}
         <span className="count-badge">
           {filtering && list.cards.length !== totalCards
             ? `${list.cards.length} de ${totalCards}`
             : list.cards.length}
         </span>
+        {!readOnly && (
         <button
           type="button"
           className="icon-button column-delete"
@@ -107,6 +113,7 @@ export function Column({
             />
           </svg>
         </button>
+        )}
       </header>
 
       <SortableContext
@@ -121,7 +128,7 @@ export function Column({
               listId={list.id}
               labels={labels}
               done={list.isDone}
-              dragDisabled={filtering}
+              dragDisabled={filtering || readOnly}
               onOpen={onOpenCard}
             />
           ))}
@@ -129,13 +136,15 @@ export function Column({
             <li className="column-empty">
               {filtering
                 ? 'Nenhum cartão neste filtro'
-                : 'Arraste um cartão para cá'}
+                : readOnly
+                  ? 'Nenhum cartão aqui'
+                  : 'Arraste um cartão para cá'}
             </li>
           )}
         </ul>
       </SortableContext>
 
-      {!filtering &&
+      {!filtering && !readOnly &&
         (adding ? (
           <div className="add-card-form">
             <textarea

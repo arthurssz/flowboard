@@ -1,0 +1,146 @@
+import {
+  emptyCard,
+  newId,
+  type Board,
+  type Card,
+  type Label,
+  type LabelColor,
+} from '../types';
+
+/**
+ * Transformações puras de um quadro.
+ *
+ * Demo (localStorage) e nuvem (Supabase) usam exatamente as mesmas
+ * operações; muda só onde o resultado é salvo. Isso evita que os
+ * dois modos divirjam de comportamento.
+ */
+
+export function renameBoardOp(board: Board, title: string): Board {
+  const clean = title.trim();
+  return clean ? { ...board, title: clean } : board;
+}
+
+export function addListOp(board: Board, title: string): Board {
+  const clean = title.trim();
+  if (!clean) return board;
+  return {
+    ...board,
+    lists: [...board.lists, { id: newId(), title: clean, cards: [] }],
+  };
+}
+
+export function renameListOp(board: Board, listId: string, title: string): Board {
+  const clean = title.trim();
+  if (!clean) return board;
+  return {
+    ...board,
+    lists: board.lists.map((list) =>
+      list.id === listId ? { ...list, title: clean } : list,
+    ),
+  };
+}
+
+export function deleteListOp(board: Board, listId: string): Board {
+  return { ...board, lists: board.lists.filter((list) => list.id !== listId) };
+}
+
+export function addCardOp(
+  board: Board,
+  listId: string,
+  title: string,
+): { board: Board; card: Card | null } {
+  const clean = title.trim();
+  if (!clean) return { board, card: null };
+  const card = emptyCard(clean);
+  return {
+    card,
+    board: {
+      ...board,
+      lists: board.lists.map((list) =>
+        list.id === listId ? { ...list, cards: [...list.cards, card] } : list,
+      ),
+    },
+  };
+}
+
+export function updateCardOp(board: Board, cardId: string, patch: Partial<Card>): Board {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) =>
+        card.id === cardId ? { ...card, ...patch } : card,
+      ),
+    })),
+  };
+}
+
+export function deleteCardOp(board: Board, cardId: string): Board {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.filter((card) => card.id !== cardId),
+    })),
+  };
+}
+
+/** Move um cartão para uma posição de uma lista (arrastar e soltar). */
+export function moveCardOp(
+  board: Board,
+  cardId: string,
+  toListId: string,
+  toIndex: number,
+): Board {
+  const fromList = board.lists.find((list) =>
+    list.cards.some((card) => card.id === cardId),
+  );
+  const card = fromList?.cards.find((item) => item.id === cardId);
+  if (!fromList || !card) return board;
+
+  const lists = board.lists.map((list) => ({
+    ...list,
+    cards: list.cards.filter((item) => item.id !== cardId),
+  }));
+  const target = lists.find((list) => list.id === toListId);
+  if (!target) return board;
+
+  const index = Math.max(0, Math.min(toIndex, target.cards.length));
+  target.cards.splice(index, 0, card);
+  return { ...board, lists };
+}
+
+export function createLabelOp(
+  board: Board,
+  name: string,
+  color: LabelColor,
+): { board: Board; label: Label } {
+  const label: Label = { id: newId(), name: name.trim(), color };
+  return { label, board: { ...board, labels: [...board.labels, label] } };
+}
+
+export function deleteLabelOp(board: Board, labelId: string): Board {
+  return {
+    ...board,
+    labels: board.labels.filter((label) => label.id !== labelId),
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) => ({
+        ...card,
+        labelIds: card.labelIds.filter((id) => id !== labelId),
+      })),
+    })),
+  };
+}
+
+/** Acha um cartão e a lista dele dentro do quadro. */
+export function findCard(
+  board: Board,
+  cardId: string,
+): { card: Card; listId: string; listTitle: string } | null {
+  for (const list of board.lists) {
+    const card = list.cards.find((item) => item.id === cardId);
+    if (card) return { card, listId: list.id, listTitle: list.title };
+  }
+  return null;
+}

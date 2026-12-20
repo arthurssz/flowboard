@@ -1,21 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { boardFromTemplate, demoBoards, type BoardTemplate } from '../data/templates';
 import {
-  emptyCard,
   newId,
   nowIso,
+  type ActivityEntry,
   type Board,
+  type BoardInvite,
+  type BoardMember,
+  type BoardRole,
   type Card,
   type Label,
   type LabelColor,
 } from '../types';
+import {
+  addCardOp,
+  addListOp,
+  createLabelOp,
+  deleteCardOp,
+  deleteLabelOp,
+  deleteListOp,
+  moveCardOp,
+  renameBoardOp,
+  renameListOp,
+  updateCardOp,
+} from './boardOps';
 
 /**
- * Estado dos quadros (Etapas 1 e 2).
+ * Estado dos quadros no modo demo (Etapas 1 e 2).
  *
  * Os dados vivem no aparelho (localStorage), o que faz o modo demo
- * funcionar 100% offline e sem conta. Na Etapa 3, este hook passa a
- * sincronizar com o Supabase mantendo a mesma interface para as telas.
+ * funcionar 100% offline e sem conta. Quem entra com Google usa o
+ * `useCloudBoards` (Etapa 3), que implementa esta mesma interface
+ * sincronizando com o Supabase — as telas não precisam saber.
  */
 const STORAGE_KEY = 'flowboard.boards.v1';
 
@@ -101,6 +117,15 @@ function loadBoards(): Board[] {
 
 export interface BoardsStore {
   boards: Board[];
+  /** true quando os quadros vivem na nuvem (conta Google). */
+  cloud: boolean;
+  /** Carregando quadros da nuvem pela primeira vez. */
+  loading: boolean;
+  /** Mensagem transitória para a pessoa (sucesso ou erro de sincronização). */
+  toast: string | null;
+  dismissToast: () => void;
+  /** Papel da pessoa no quadro (null no demo: tudo permitido). */
+  roleFor: (boardId: string) => BoardRole | null;
   createBoard: (template: BoardTemplate, title: string) => string;
   renameBoard: (boardId: string, title: string) => void;
   deleteBoard: (boardId: string) => void;
@@ -122,7 +147,62 @@ export interface BoardsStore {
   /** Exclui a etiqueta do quadro e de todos os cartões. */
   deleteLabel: (boardId: string, labelId: string) => void;
   resetDemoData: () => void;
+
+  // ----- Colaboração (Etapa 3; no demo ficam vazios/indisponíveis) -----
+  membersFor: (boardId: string) => BoardMember[];
+  invitesFor: (boardId: string) => BoardInvite[];
+  activityFor: (boardId: string) => ActivityEntry[];
+  /** Carrega membros/convites/atividades do quadro (nuvem). */
+  loadCollaboration: (boardId: string) => void;
+  /** Convida por e-mail ou gera link; devolve o link do convite. */
+  invite: (
+    boardId: string,
+    role: Exclude<BoardRole, 'owner'>,
+    email: string | null,
+  ) => Promise<string | null>;
+  revokeInvite: (boardId: string, inviteId: string) => void;
+  changeMemberRole: (boardId: string, userId: string, role: BoardRole) => void;
+  removeMember: (boardId: string, userId: string) => void;
+  /** Conflito de salvamento aguardando decisão da pessoa. */
+  conflictFor: (boardId: string) => boolean;
+  resolveConflict: (boardId: string, keepMine: boolean) => void;
+  /** Oferta de enviar quadros locais para a conta (primeiro login). */
+  migrationOffer: { count: number } | null;
+  acceptMigration: () => void;
+  dismissMigration: () => void;
 }
+
+/** Colaboração indisponível no demo: valores vazios e ações neutras. */
+export const noCollaboration: Pick<
+  BoardsStore,
+  | 'membersFor'
+  | 'invitesFor'
+  | 'activityFor'
+  | 'loadCollaboration'
+  | 'invite'
+  | 'revokeInvite'
+  | 'changeMemberRole'
+  | 'removeMember'
+  | 'conflictFor'
+  | 'resolveConflict'
+  | 'migrationOffer'
+  | 'acceptMigration'
+  | 'dismissMigration'
+> = {
+  membersFor: () => [],
+  invitesFor: () => [],
+  activityFor: () => [],
+  loadCollaboration: () => undefined,
+  invite: async () => null,
+  revokeInvite: () => undefined,
+  changeMemberRole: () => undefined,
+  removeMember: () => undefined,
+  conflictFor: () => false,
+  resolveConflict: () => undefined,
+  migrationOffer: null,
+  acceptMigration: () => undefined,
+  dismissMigration: () => undefined,
+};
 
 export function useBoards(): BoardsStore {
   const [boards, setBoards] = useState<Board[]>(loadBoards);
@@ -156,11 +236,8 @@ export function useBoards(): BoardsStore {
   }, []);
 
   const renameBoard = useCallback(
-    (boardId: string, title: string) => {
-      const clean = title.trim();
-      if (!clean) return;
-      updateBoard(boardId, (board) => ({ ...board, title: clean }));
-    },
+    (boardId: string, title: string) =>
+      updateBoard(boardId, (board) => renameBoardOp(board, title)),
     [updateBoard],
   );
 
@@ -169,140 +246,63 @@ export function useBoards(): BoardsStore {
   }, []);
 
   const addList = useCallback(
-    (boardId: string, title: string) => {
-      const clean = title.trim();
-      if (!clean) return;
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: [...board.lists, { id: newId(), title: clean, cards: [] }],
-      }));
-    },
+    (boardId: string, title: string) =>
+      updateBoard(boardId, (board) => addListOp(board, title)),
     [updateBoard],
   );
 
   const renameList = useCallback(
-    (boardId: string, listId: string, title: string) => {
-      const clean = title.trim();
-      if (!clean) return;
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: board.lists.map((list) =>
-          list.id === listId ? { ...list, title: clean } : list,
-        ),
-      }));
-    },
+    (boardId: string, listId: string, title: string) =>
+      updateBoard(boardId, (board) => renameListOp(board, listId, title)),
     [updateBoard],
   );
 
   const deleteList = useCallback(
-    (boardId: string, listId: string) => {
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: board.lists.filter((list) => list.id !== listId),
-      }));
-    },
+    (boardId: string, listId: string) =>
+      updateBoard(boardId, (board) => deleteListOp(board, listId)),
     [updateBoard],
   );
 
   const addCard = useCallback(
-    (boardId: string, listId: string, title: string) => {
-      const clean = title.trim();
-      if (!clean) return;
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: board.lists.map((list) =>
-          list.id === listId
-            ? { ...list, cards: [...list.cards, emptyCard(clean)] }
-            : list,
-        ),
-      }));
-    },
+    (boardId: string, listId: string, title: string) =>
+      updateBoard(boardId, (board) => addCardOp(board, listId, title).board),
     [updateBoard],
   );
 
   const updateCard = useCallback(
-    (boardId: string, cardId: string, patch: Partial<Card>) => {
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: board.lists.map((list) => ({
-          ...list,
-          cards: list.cards.map((card) =>
-            card.id === cardId ? { ...card, ...patch } : card,
-          ),
-        })),
-      }));
-    },
+    (boardId: string, cardId: string, patch: Partial<Card>) =>
+      updateBoard(boardId, (board) => updateCardOp(board, cardId, patch)),
     [updateBoard],
   );
 
   const deleteCard = useCallback(
-    (boardId: string, cardId: string) => {
-      updateBoard(boardId, (board) => ({
-        ...board,
-        lists: board.lists.map((list) => ({
-          ...list,
-          cards: list.cards.filter((card) => card.id !== cardId),
-        })),
-      }));
-    },
+    (boardId: string, cardId: string) =>
+      updateBoard(boardId, (board) => deleteCardOp(board, cardId)),
     [updateBoard],
   );
 
-  /**
-   * Move um cartão para uma posição de uma lista (arrastar e soltar).
-   * Funciona tanto dentro da mesma lista quanto entre listas.
-   */
   const moveCard = useCallback(
-    (boardId: string, cardId: string, toListId: string, toIndex: number) => {
-      updateBoard(boardId, (board) => {
-        const fromList = board.lists.find((list) =>
-          list.cards.some((card) => card.id === cardId),
-        );
-        const card = fromList?.cards.find((item) => item.id === cardId);
-        if (!fromList || !card) return board;
-
-        const lists = board.lists.map((list) => ({
-          ...list,
-          cards: list.cards.filter((item) => item.id !== cardId),
-        }));
-
-        const target = lists.find((list) => list.id === toListId);
-        if (!target) return board;
-
-        const index = Math.max(0, Math.min(toIndex, target.cards.length));
-        target.cards.splice(index, 0, card);
-        return { ...board, lists };
-      });
-    },
+    (boardId: string, cardId: string, toListId: string, toIndex: number) =>
+      updateBoard(boardId, (board) => moveCardOp(board, cardId, toListId, toIndex)),
     [updateBoard],
   );
 
   const createLabel = useCallback(
     (boardId: string, name: string, color: LabelColor) => {
-      const label: Label = { id: newId(), name: name.trim(), color };
-      updateBoard(boardId, (board) => ({
-        ...board,
-        labels: [...board.labels, label],
-      }));
-      return label.id;
+      let labelId = '';
+      updateBoard(boardId, (board) => {
+        const result = createLabelOp(board, name, color);
+        labelId = result.label.id;
+        return result.board;
+      });
+      return labelId;
     },
     [updateBoard],
   );
 
   const deleteLabel = useCallback(
-    (boardId: string, labelId: string) => {
-      updateBoard(boardId, (board) => ({
-        ...board,
-        labels: board.labels.filter((label) => label.id !== labelId),
-        lists: board.lists.map((list) => ({
-          ...list,
-          cards: list.cards.map((card) => ({
-            ...card,
-            labelIds: card.labelIds.filter((id) => id !== labelId),
-          })),
-        })),
-      }));
-    },
+    (boardId: string, labelId: string) =>
+      updateBoard(boardId, (board) => deleteLabelOp(board, labelId)),
     [updateBoard],
   );
 
@@ -312,6 +312,11 @@ export function useBoards(): BoardsStore {
 
   return {
     boards,
+    cloud: false,
+    loading: false,
+    toast: null,
+    dismissToast: () => undefined,
+    roleFor: () => null,
     createBoard,
     renameBoard,
     deleteBoard,
@@ -325,6 +330,7 @@ export function useBoards(): BoardsStore {
     createLabel,
     deleteLabel,
     resetDemoData,
+    ...noCollaboration,
   };
 }
 
