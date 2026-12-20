@@ -64,8 +64,8 @@ implementação.
 - [x] Reconciliar schema real e app sem apagar dados — P0.1: inventário real refeito em 20/12/2026, migration `0002` ajustada para `activity_log.action/detail`, `boards.updated_by` e funções legadas reais, testada com fixture exata e **aplicada ao Supabase real** com contagens preservadas e verificação de policies/grants/funções
 - [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real com uma conta: criar quadro, convidar, revogar, atividades, persistência e exclusão descartável aprovados; falta matriz com duas contas/API
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
-- [ ] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 implementado localmente (fila persistente/retry, flush, reload sem descartar edição nem ressuscitar exclusão, ErrorBoundary/exportação); aguardando publicação e teste real
-- [ ] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente implementada localmente no P0.2; limites equivalentes no banco exigem migration separada/autorização
+- [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
+- [ ] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites equivalentes no banco exigem migration separada/autorização
 - [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 local usa RPCs, oculta e-mail de colegas e exige aceite; falta prova com duas contas/API
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados
 - [ ] Política de privacidade, termos e canal do titular
