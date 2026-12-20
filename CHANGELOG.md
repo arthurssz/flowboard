@@ -39,8 +39,9 @@ dentro do escopo de portfólio do projeto.
 
 ### Segurança
 
-- Nenhuma migration nova aplicada nesta fatia. A `0004` de retenção continua
-  candidata testada localmente e não aplicada ao Supabase real.
+- A `0004` de retenção foi testada, autorizada e aplicada ao Supabase real
+  com contagens preservadas e função só para `service_role`; `pg_cron` está
+  ausente, então o agendamento automático ainda não existe.
 - Colaboração/RLS continuam sem prova com duas contas/API direta; canal do
   titular/segurança continua pendente.
 

@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Versão local:** `0.5.0` em preparação (publicada nesta fatia) · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 colaboração com regressões reais de uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular, retenção automática aplicada e matriz com duas contas continuam pendentes  
-**Local version:** `0.5.0` in preparation (not published in this slice) · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 collaboration has real one-account regressions but is **not proven** with two accounts/direct API · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel, applied retention automation and the two-account matrix remain pending
+**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 colaboração com regressões reais de uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular, agendamento da retenção e matriz com duas contas continuam pendentes  
+**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 collaboration has real one-account regressions but is **not proven** with two accounts/direct API · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel, retention scheduling and the two-account matrix remain pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -315,10 +315,10 @@ Documentos operacionais:
 
 This public repository must not contain passwords, private keys, tokens or
 personal data. The Supabase anon/publishable key is public by design; data
-protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`
-and `0003` were tested, authorized and applied to the real project, but
-collaboration/RLS are still not proven with two real accounts and direct API
-calls. Retention migration `0004` is only a tested candidate, not applied.
+protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`, `0003` and retention `0004` were tested, authorized and
+applied to the real project, but collaboration/RLS are still not proven with
+two real accounts and direct API calls. Retention scheduling is still pending
+because `pg_cron` is absent.
 Do not open the app to other people before the two-account/API matrix, a
 public contact channel and final acceptance.
 
