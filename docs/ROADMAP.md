@@ -26,7 +26,7 @@ implementação.
 - [x] Busca e filtros dentro do quadro (arrastar pausa durante o filtro)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 
-## Etapa 3 — Colaboração 🟢 matriz principal provada com duas contas; casos de borda pendentes
+## Etapa 3 — Colaboração 🟢 matriz principal e casos de borda provados com duas contas
 - [x] Código de quadros na nuvem, convites, papéis, tempo real, histórico e
       migração local→conta publicado
 - [x] Login Google testado em modo controlado e quadro da conta persistindo
@@ -37,12 +37,14 @@ implementação.
       conta após o P0.1 (dono, convite leitor criado/revogado, atividade e
       persistência em regressão descartável)
 - [x] Convite por e-mail comprovado de ponta a ponta com aceite explícito da
-      segunda conta em 20/12/2026; convite por link, recusa, expiração,
-      duplicidade e e-mail divergente continuam pendentes
+      segunda conta em 20/12/2026; recusa, expiração/revogação,
+      duplicidade pendente, já-membro e e-mail divergente também provados.
+      Link com aceite explícito como Editor e reuso negado após
+      `0008`/`0009` + service worker v6; saída voluntária provada
 - [x] Papéis dono/editor/leitor provados com duas contas reais; RLS/API direta
       simulada com claims reais aprovou os casos principais em 20/12/2026
-- [x] Atualizações em tempo real e persistência provadas; conflito simultâneo
-      real continua pendente
+- [x] Atualizações em tempo real e persistência provadas; conflito de
+      versão via API provado, conflito simultâneo na UI continua pendente
 - [x] Histórico de atividades de criar/comentar/mover/trocar papel provado
       após correção da fila e `0006`; autorização de `log_activity` corrigida
       pela `0007` e retestada para owner/editor/viewer/não-membro/anon
@@ -74,16 +76,20 @@ implementação.
 - [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real; matriz principal com duas contas aprovada depois
 - [x] Testar colaboração principal e RLS com duas contas reais e API/RLS
       direta simulada com claims reais — aprovado em 20/12/2026, incluindo
-      correção `0007` do achado de não-membro em `log_activity`; suíte 100/100
-- [ ] Fechar casos de borda: convite por link/recusa/expiração/duplicidade/
-      e-mail divergente, saída voluntária e conflito simultâneo real
+      correção `0007` do achado de não-membro em `log_activity`; suíte 107/107
+- [x] Fechar casos de borda de colaboração — saída voluntária, recusa,
+      e-mail divergente, expiração/revogação, conflito de versão via API,
+      duplicidade pendente e já-membro bloqueados, link com aceite explícito
+      como Editor e reuso negado após `0008`/`0009` + service worker v6;
+      QA limpo, restando só o quadro **Teste**. Conflito simultâneo na UI
+      continua pendente
 - [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
 - [x] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites básicos e atividade de revogação da `0003` testados em descartável e aplicados ao real
-- [x] Revisar convites, exposição de e-mail e aceite explícito — membros sem e-mail e aceite explícito provados com duas contas; P0.3 remove link ao revogar e `0003` registra revogação; casos de borda do convite seguem acima
+- [x] Revisar convites, exposição de e-mail e aceite explícito — membros sem e-mail e aceite explícito provados com duas contas; P0.3 remove link ao revogar e `0003` registra revogação; casos de borda do convite provados acima
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção e migration `0004` testada/autorizada/aplicada com contagens preservadas, desfazer exclusão de cartão/lista por 10s; agendamento diário via `pg_cron` ativo; canal do titular pendente
 - [ ] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal do titular ainda não definido/publicado
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, canal/responsável, backup restaurável, `npm audit`, exercício de incidentes e casos de borda da colaboração
-- [ ] Só abrir para outras pessoas depois dos casos de borda, canal, pendências operacionais/jurídicas, Google fora de Testing e aceite de Souza
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, canal/responsável, backup restaurável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
+- [ ] Só abrir para outras pessoas depois do canal do titular/segurança, pendências operacionais/jurídicas, Google fora de Testing e aceite de Souza
 
 ## Versão 0.5.0 — acabamento de portfólio ✅ publicada e verificada
 - [x] E2E leve do demo sem dependência pesada (`npm run test:e2e`)

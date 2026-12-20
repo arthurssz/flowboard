@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟢 colaboração provada em 20/12/2026 com duas contas reais e matriz API/RLS direta simulada com claims reais · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular, casos de borda e aceite final continuam pendentes  
-**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟢 collaboration proven on 2026-12-20 with two real accounts and a direct API/RLS matrix simulated with real claims · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel, edge cases and final acceptance remain pending
+**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟢 colaboração provada em 20/12/2026 com duas contas reais e matriz API/RLS direta simulada com claims reais · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; casos de borda de colaboração provados; canal do titular/segurança e aceite final continuam pendentes  
+**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟢 collaboration proven on 2026-12-20 with two real accounts and a direct API/RLS matrix simulated with real claims · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; collaboration edge cases proven; data-subject/security channel and final acceptance remain pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -53,7 +53,12 @@ and accepted.
       membros sem e-mail, tempo real e persistência após recarregar. Atividades
       de criar/comentar/mover/trocar papel foram provadas após correção da fila
       e migration `0006` aplicada. Matriz API/RLS direta simulada com claims
-      reais também aprovou os casos principais; ver pendências de borda abaixo
+      reais também aprovou os casos principais. Casos de borda provados:
+      saída voluntária, recusa, e-mail divergente, expiração/revogação,
+      conflito de versão via API, duplicidade pendente e já-membro
+      bloqueados, e link com aceite explícito como Editor e reuso negado
+      após `0008`/`0009` + service worker v6. QA foi limpo e restou só o
+      quadro **Teste**
 - [x] Calendário mensal com agenda do dia, atrasadas em destaque e abertura
       direta do cartão
 - [x] Estatísticas no Perfil e por quadro: estado atual, prioridades,
@@ -211,14 +216,14 @@ cinco tabelas existem, mas o schema real **diverge** da migration versionada
 afirmamos que a migration `0001` foi aplicada como escrita. A demo está
 publicada no Cloudflare Pages, as variáveis estão ligadas no ambiente
 publicado, o domínio foi autorizado no Google/Supabase e o login Google foi
-testado em modo controlado. A fatia P0.1 da Etapa 5 preparou a migration de reconciliação `0002` e o app para RPCs/aceite explícito/erros visíveis. O inventário real refeito em 20/12/2026 divergiu do anterior (ex.: `activity_log.action/detail`, `boards.updated_by`, funções legadas próprias); a `0002` foi ajustada para esse schema, testada com fixture exata e **aplicada ao Supabase real em 20/12/2026** com sucesso, preservando 1 perfil, 1 quadro (versão 4), 1 membro, 0 convites e 1 atividade. Verificação pós-aplicação confirmou funções legadas ausentes, policies só para `authenticated` e nenhum grant/`EXECUTE` para `anon`/`PUBLIC`. Em 20/12/2026, a matriz principal com duas contas reais e a matriz API/RLS direta simulada com claims reais foram aprovadas; casos de borda listados nas limitações continuam pendentes.
+testado em modo controlado. A fatia P0.1 da Etapa 5 preparou a migration de reconciliação `0002` e o app para RPCs/aceite explícito/erros visíveis. O inventário real refeito em 20/12/2026 divergiu do anterior (ex.: `activity_log.action/detail`, `boards.updated_by`, funções legadas próprias); a `0002` foi ajustada para esse schema, testada com fixture exata e **aplicada ao Supabase real em 20/12/2026** com sucesso, preservando 1 perfil, 1 quadro (versão 4), 1 membro, 0 convites e 1 atividade. Verificação pós-aplicação confirmou funções legadas ausentes, policies só para `authenticated` e nenhum grant/`EXECUTE` para `anon`/`PUBLIC`. Em 20/12/2026, a matriz principal com duas contas reais e a matriz API/RLS direta simulada com claims reais foram aprovadas; casos de borda de colaboração foram provados; QA foi limpo e restou só o quadro **Teste**.
 
 In the real FlowBoard project, a SQL script was executed in Supabase and the
 five tables exist, but the real schema **diverges** from versioned migration
 `0001` (different columns, functions, policies and grants). We therefore do
 not claim migration `0001` was applied as written. The demo is published on
 Cloudflare Pages, production variables are wired, the domain is authorized in
-Google/Supabase and Google sign-in was tested in controlled mode. Stage 5/P0.1 prepared reconciliation migration `0002` and app changes for RPCs, explicit invite acceptance and visible errors. The real schema re-inventoried on 2026-12-20 differed from the earlier inventory (e.g. `activity_log.action/detail`, `boards.updated_by`, its own legacy functions); `0002` was adjusted for that schema, tested against an exact fixture and **applied successfully to the real Supabase project on 2026-12-20**, preserving the existing rows. On 2026-12-20, the main two-real-account matrix and the direct API/RLS matrix simulated with real claims passed; the edge cases listed under limitations remain pending.
+Google/Supabase and Google sign-in was tested in controlled mode. Stage 5/P0.1 prepared reconciliation migration `0002` and app changes for RPCs, explicit invite acceptance and visible errors. The real schema re-inventoried on 2026-12-20 differed from the earlier inventory (e.g. `activity_log.action/detail`, `boards.updated_by`, its own legacy functions); `0002` was adjusted for that schema, tested against an exact fixture and **applied successfully to the real Supabase project on 2026-12-20**, preserving the existing rows. On 2026-12-20, the main two-real-account matrix and the direct API/RLS matrix simulated with real claims passed; collaboration edge cases were proven; QA was cleaned up, leaving only the **Teste** board.
 
 ## Tecnologias · Tech stack
 
@@ -278,7 +283,7 @@ optimistic concurrency, while members, invites and activity stay relational
 for authorization and history. Demo and cloud share pure board operations;
 cloud edits use a persistent local sync queue. The main trade-offs are no
 automatic merge for simultaneous edits to the same card, client-side scans for
-fine-grained card queries, and collaboration edge cases plus operational/legal
+fine-grained card queries, and simultaneous UI conflict plus operational/legal
 items still needing closure before public opening. Details: [supabase/README.md](supabase/README.md).
 
 ## Segurança e limitações · Security and limitations
@@ -294,8 +299,9 @@ colegas não é exposto na lista de membros e aceite de convite é explícito.
 Estado honesto em 20/12/2026:
 
 - Migrations `0002` (reconciliação), `0003` (privacidade/exclusão/limites),
-  `0006` (atividade de troca de papel) e `0007` (autorização de
-  `log_activity`) foram testadas, autorizadas e aplicadas ao Supabase real
+  `0006` (atividade de troca de papel), `0007` (autorização de
+  `log_activity`), `0008` (convite já-membro/link) e `0009` (contrato do
+  token do link) foram testadas, autorizadas e aplicadas ao Supabase real
   com verificações pós-aplicação. A matriz principal com duas contas reais
   provou convite por e-mail/aceite explícito, Leitor, Editor, rebaixamento,
   remoção/perda de acesso, membros sem e-mail, tempo real e persistência.
@@ -304,7 +310,12 @@ Estado honesto em 20/12/2026:
   `version`/`owner_id`, RPCs legadas estão inexistentes, anon é negado e
   viewer/não-membro não editam. O achado de não-membro conseguir chamar
   `log_activity` foi corrigido pela `0007` e retestado: owner/editor sim;
-  viewer/não-membro/anon não. Suíte local: 100/100 testes.
+  viewer/não-membro/anon não. Casos de borda provados em 20/12/2026:
+  saída voluntária, recusa, e-mail divergente, expiração/revogação,
+  conflito de versão via API, duplicidade pendente e já-membro bloqueados,
+  link com aceite explícito como Editor e reuso negado após `0008`/`0009`
+  + service worker v6. QA limpo, restando só o quadro **Teste**.
+  Suíte local: 107/107 testes.
 - Exportação JSON, importação como cópias, apagar demo e exclusão completa de
   conta existem; a exclusão de uma conta real descartável ainda faz parte da
   matriz pendente.
@@ -315,12 +326,11 @@ Estado honesto em 20/12/2026:
   backup restaurável no plano gratuito, exercício do plano de incidentes e
   auditoria de dependências quando o registro permitir (`npm audit` retornou
   403 neste ambiente em 20/12/2026).
-- Ainda faltam convite por link/recusa/expiração/duplicidade/e-mail
-  divergente, saída voluntária, conflito simultâneo real, exclusão de conta
-  real descartável, PWA instalado/offline, TalkBack/fonte grande reais e
-  Google fora de Testing.
-- Não abrir para outras pessoas antes dos casos de borda, do canal de
-  contato, das pendências operacionais/jurídicas e do aceite de Souza.
+- Ainda faltam conflito simultâneo na UI, exclusão de conta real
+  descartável, PWA instalado/offline, TalkBack/fonte grande reais e Google
+  fora de Testing.
+- Não abrir para outras pessoas antes do canal de contato, das pendências
+  operacionais/jurídicas e do aceite de Souza.
 
 Documentos operacionais:
 [privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
@@ -331,18 +341,23 @@ Documentos operacionais:
 
 This public repository must not contain passwords, private keys, tokens or
 personal data. The Supabase anon/publishable key is public by design; data
-protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`, `0003`, retention `0004`, role-activity `0006` and
-activity-authorization `0007` were tested, authorized and applied to the real
-project. The main collaboration matrix passed with two real accounts, and the
-direct API/RLS matrix simulated with real claims passed its main cases,
-including the non-member `log_activity` fix. Retention runs daily at 03:17
-America/Sao_Paulo via `pg_cron` (`0005`). Invite-link/decline/expiry/
-duplicate/mismatched-email cases, voluntary leave, real simultaneous conflict,
-disposable real-account deletion, installed/offline PWA, TalkBack/large text,
-Google Testing exit, contact channel, restorable backup, dependency audit and
-Souza's acceptance still block public opening.
-Do not open the app to other people before the two-account/API matrix, a
-public contact channel and final acceptance.
+protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`, `0003`, retention `0004`, role-activity `0006`,
+activity-authorization `0007`, invite fixes `0008` and invite-token contract
+`0009` were tested, authorized and applied to the real project. The main
+collaboration matrix passed with two real accounts, and the direct API/RLS
+matrix simulated with real claims passed its main cases, including the
+non-member `log_activity` fix. Edge cases were also proven: voluntary leave,
+decline, mismatched email, expiry/revocation, API version conflict, pending
+duplicate and already-member invites blocked, and link acceptance explicitly
+as Editor with reuse denied after `0008`/`0009` + service worker v6. QA was
+cleaned up, leaving only the **Teste** board. Local suite: 107/107 tests.
+Retention runs daily at 03:17 America/Sao_Paulo via `pg_cron` (`0005`).
+Simultaneous UI conflict, disposable real-account deletion, installed/offline
+PWA, TalkBack/large text, Google Testing exit, data-subject/security contact
+channel, restorable backup, dependency audit (`npm audit` 403) and Souza's
+acceptance still block public opening. Do not open the app to other people
+before a public contact channel, operational/legal closure and final
+acceptance.
 
 ## Roteiro · Roadmap
 

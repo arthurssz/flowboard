@@ -61,13 +61,16 @@ mantenedor precisa definir canal, responsáveis e critérios de notificação.
   completa não é garantida.
 - Auditoria de dependências ainda bloqueada pelo registro neste ambiente
   (`npm audit` retornou 403 em 20/12/2026).
-- Matriz principal de colaboração/API-RLS aprovada em 20/12/2026, incluindo
-  correção `0007` de `log_activity`; casos de borda e exercício simulado do
-  plano continuam pendentes.
+- Matriz principal, casos de borda de colaboração e API/RLS aprovados em
+  20/12/2026, incluindo correção `0007` de `log_activity` e link provado
+  após `0008`/`0009` + service worker v6; conflito simultâneo na UI,
+  exclusão de conta descartável real, PWA instalado/offline,
+  TalkBack/fonte grande, Google Testing, aceite de Souza e exercício
+  simulado do plano continuam pendentes. Não abrir ao público ainda.
 
 ## Antes de abrir para outras pessoas
 
-Definir canal e responsáveis, testar restauração/exportação, fechar casos de
-borda de acesso, concluir auditoria de dependências, revisar retenção e comunicação a
+Definir canal e responsáveis, testar restauração/exportação, concluir
+auditoria de dependências, revisar retenção e comunicação a
 titulares/autoridade com apoio jurídico quando aplicável, e exercitar este
 plano com um incidente simulado.

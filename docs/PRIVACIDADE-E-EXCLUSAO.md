@@ -17,7 +17,10 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 - Canal do titular definido/publicado.
 - Exclusão de uma conta real descartável dentro da matriz com duas contas.
 - Revisão jurídica e definição de papéis/canal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
-- Casos de borda de convite (link/recusa/expiração/duplicidade/e-mail divergente), saída voluntária e conflito simultâneo real.
+- Conflito simultâneo na UI (conflito de versão via API já provado).
+- Canal de segurança, backup restaurável, PWA instalado/offline,
+  TalkBack/fonte grande, Google fora de Testing e aceite de Souza; não
+  abrir ao público ainda.
 - Auditoria de dependências concluída: `npm audit` retornou 403 neste ambiente em 20/12/2026.
 
 ## Desenho da exclusão completa

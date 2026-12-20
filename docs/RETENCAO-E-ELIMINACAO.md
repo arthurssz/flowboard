@@ -58,7 +58,7 @@ publicados pelo mantenedor.
    exportações do usuário seguem sem rotina.
 3. Sem inventário fechado de logs, backups e prazos dos provedores. O plano
    gratuito atual do Supabase não oferece backup restaurável contratado.
-4. Sem revisão jurídica ou aceite de abertura pública. A matriz principal com duas contas/API-RLS foi aprovada em 20/12/2026, mas casos de borda continuam pendentes.
+4. Sem revisão jurídica ou aceite de abertura pública. A matriz principal, os casos de borda de colaboração e a API/RLS foram aprovados em 20/12/2026; conflito simultâneo na UI continua pendente.
 5. Exclusão em cascata e anonimização foram provadas em Postgres descartável e
    a migration foi aplicada, mas a exclusão de uma conta real descartável
    ainda faz parte da matriz pendente.

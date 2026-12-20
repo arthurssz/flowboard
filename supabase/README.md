@@ -5,7 +5,7 @@
 > **diverge** da migration versionada `0001` em colunas, funções, policies,
 > triggers e grants. A matriz principal de Compartilhar, Atividades e
 > convite por e-mail foi comprovada com duas contas reais em 20/12/2026;
-> casos de borda continuam pendentes. Não trate este guia como prova de
+> casos de borda também foram provados (ver abaixo). Não trate este guia como prova de
 > que a migration `0001` foi aplicada como escrita no projeto real.
 >
 > A fatia P0.1 da Etapa 5 preparou
@@ -113,7 +113,7 @@ Trade-offs assumidos, com os olhos abertos:
 
 ## Segurança pretendida (Row Level Security)
 
-Nas migrations aplicadas `0002`–`0007`, todas as tabelas têm RLS, policies
+Nas migrations aplicadas `0002`–`0009`, todas as tabelas têm RLS, policies
 só para `authenticated`, grants mínimos por coluna e RPCs estreitas. Em
 20/12/2026, a matriz principal com duas contas reais e a matriz API/RLS direta
 simulada com claims reais aprovaram os casos principais:
@@ -138,6 +138,11 @@ simulada com claims reais aprovaram os casos principais:
   `log_activity`; a `0007` aplicada corrigiu e o reteste aprovou owner/editor
   sim e viewer/não-membro/anon não. A retenção `0004` foi aplicada e
   `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo (`0005`).
+- Casos de borda provados em 20/12/2026: saída voluntária, recusa, e-mail
+  divergente, expiração/revogação, conflito de versão via API, duplicidade
+  pendente e já-membro bloqueados, link com aceite explícito como Editor e
+  reuso negado após `0008`/`0009` + service worker v6. QA limpo, restando
+  só o quadro **Teste**. Conflito simultâneo na UI continua pendente.
 - Perfis/membros: colegas veem nome/avatar e papel, sem e-mail pela lista
   de membros nem grant de leitura do e-mail em `profiles`.
 
@@ -168,7 +173,7 @@ simulada com claims reais aprovaram os casos principais:
   convites/membros/atividade por RPC e e-mail de colegas oculto. Essa versão
   ajustada foi autorizada, aplicada e verificada no ambiente real em
   20/12/2026; depois, a matriz principal com duas contas + API/RLS direta
-  simulada com claims reais foi aprovada, restando casos de borda.
+  simulada com claims reais e os casos de borda foram aprovados.
 
 - Convite por e-mail **não envia e-mail** sozinho (isso exigiria um
   serviço de envio): no P0.1 local, a pessoa entra com aquele e-mail, vê o
@@ -203,8 +208,9 @@ DDL/publicação**:
 6. Matriz principal já executada em 20/12/2026 com duas contas reais:
    convite por e-mail/aceite, papéis, remoção, realtime, histórico e API/RLS
    direta simulada com claims reais como anon/editor/viewer/não-membro.
-   Repetir/fechar convite por link/recusa/expiração/duplicidade/e-mail
-   divergente, saída voluntária e conflito simultâneo real.
+   Casos de borda fechados em 20/12/2026: link/recusa/expiração/revogação/
+   duplicidade pendente/já-membro/e-mail divergente, saída voluntária e
+   conflito de versão via API; conflito simultâneo na UI continua pendente.
 
 
 ## P0.3 — autorizada, testada e aplicada
@@ -233,5 +239,15 @@ descartável continua pendente.
   provada na matriz com duas contas em 20/12/2026.
 - `0007`: autorização de `log_activity` só para owner/editor membro, testada,
   autorizada, aplicada e retestada em 20/12/2026 após achado de não-membro.
-- Suíte local após as correções: 100/100 testes. Google continua em Testing,
-  sem backup restaurável no plano Free e sem abertura pública ainda.
+- `0008`: convite para já-membro bloqueado e correções do convite por link,
+  testada, autorizada e aplicada em 20/12/2026.
+- `0009`: contrato do token do link (valor exibido corresponde ao hash
+  gravado; `token_hash` não sai do banco), testada, autorizada e aplicada
+  em 20/12/2026; com service worker v6, link foi aceito explicitamente
+  como Editor e reuso foi negado.
+- Suíte local após as correções: 107/107 testes. QA limpo, restando só o
+  quadro **Teste**. Google continua em Testing, sem backup restaurável no
+  plano Free, sem canal do titular/segurança, `npm audit` bloqueado com
+  403, PWA instalado/offline e TalkBack/fonte grande sem prova completa,
+  exclusão de conta descartável real e conflito simultâneo na UI pendentes,
+  sem aceite de Souza e sem abertura pública ainda.

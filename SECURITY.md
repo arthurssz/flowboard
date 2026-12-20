@@ -29,12 +29,18 @@ terceiros em issues públicas.
 - Matriz principal de colaboração provada em 20/12/2026 com duas contas reais
   e API/RLS direta simulada com claims reais. Achado de não-membro em
   `log_activity` corrigido pela `0007` aplicada e retestado. Casos de borda
-  de convite, saída voluntária e conflito simultâneo real continuam pendentes.
+  provados: saída voluntária, recusa, e-mail divergente,
+  expiração/revogação, conflito de versão via API, duplicidade pendente e
+  já-membro bloqueados, link com aceite explícito como Editor e reuso
+  negado após `0008`/`0009` + service worker v6. QA limpo, restando só o
+  quadro **Teste**; suíte local 107/107 testes. Conflito simultâneo na UI
+  continua pendente.
 - Exclusão completa de conta está disponível no Perfil após a migration
   `0003` testada/aplicada; a exclusão de uma conta real descartável ainda faz
   parte da matriz pendente.
 - Exportação JSON e importação como cópias validadas existem; importação
-  real no aparelho e backup restaurável do banco continuam pendentes.
+  real no aparelho, PWA instalado/offline, TalkBack/fonte grande e backup
+  restaurável do banco continuam pendentes.
 - A migration `0004` de retenção foi aplicada e verificada, só para
   `service_role`; `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo. Canal
   do titular/segurança continua pendente antes de abertura pública.

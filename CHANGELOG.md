@@ -8,7 +8,7 @@ dentro do escopo de portfólio do projeto.
 ## [Não lançado] — 0.5.0 em preparação
 
 > Estado desta seção em 20/12/2026: versão 0.5.0 publicada/verificada e
-> colaboração principal provada com duas contas reais/API-RLS; sem aceite
+> colaboração principal e casos de borda provados com duas contas reais/API-RLS; sem aceite
 > final de Souza e ainda não aberta ao público.
 
 ### Adicionado
@@ -26,7 +26,7 @@ dentro do escopo de portfólio do projeto.
 - Pré-requisito de desenvolvimento explicitado como Node.js 22.12+.
 - Roadmap e documentação atualizados para refletir PWA/importação/desfazer
   publicados e a matriz principal de colaboração provada com duas contas
-  reais, sem esconder os casos de borda pendentes.
+  reais e os casos de borda provados, sem esconder as pendências restantes.
 
 ### Corrigido
 
@@ -49,10 +49,14 @@ dentro do escopo de portfólio do projeto.
   trocar papel provadas após correção da fila e `0006` aplicada.
 - Matriz API/RLS direta simulada com claims reais aprovou os casos principais.
   O achado de não-membro em `log_activity` foi corrigido pela `0007` aplicada
-  e retestado (owner/editor sim; viewer/não-membro/anon não). Suíte: 100/100.
-- Continuam pendentes convite por link/recusa/expiração/duplicidade/e-mail
-  divergente, saída voluntária, conflito simultâneo real, exclusão de conta
-  real descartável, canal do titular/segurança, backup restaurável,
+  e retestado (owner/editor sim; viewer/não-membro/anon não).
+- Casos de borda provados em 20/12/2026: saída voluntária, recusa, e-mail
+  divergente, expiração/revogação, conflito de versão via API, duplicidade
+  pendente e já-membro bloqueados, link com aceite explícito como Editor e
+  reuso negado após `0008`/`0009` + service worker v6. QA limpo, restando
+  só o quadro **Teste**. Suíte: 107/107 testes.
+- Continuam pendentes conflito simultâneo na UI, exclusão de conta real
+  descartável, canal do titular/segurança, backup restaurável,
   `npm audit` (403), PWA instalado/offline, TalkBack/fonte grande, Google
   Testing e aceite de Souza; não abrir ao público ainda.
 
