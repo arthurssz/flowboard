@@ -11,9 +11,10 @@ import { useEffect, useRef, useState } from 'react';
 export function PwaUpdateBanner() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const [online, setOnline] = useState(
-    typeof navigator === 'undefined' ? true : navigator.onLine,
-  );
+  // Não inicializar por navigator.onLine: alguns WebViews Android retornam
+  // false mesmo com rede e sincronização funcionando. Só o evento offline
+  // liga o aviso; o evento online desliga.
+  const [online, setOnline] = useState(true);
   const reloadingRef = useRef(false);
 
   useEffect(() => {

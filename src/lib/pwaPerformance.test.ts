@@ -48,3 +48,12 @@ test('mover cartão para lista e posição é acessível no detalhe', () => {
   assert.match(detail, /onMoveCard\(moveListId, moveIndex\)/);
   assert.match(read('../components/BoardScreen.tsx'), /store\.moveCard\(board\.id, openCard\.card\.id/);
 });
+
+test('banner offline não nasce de navigator.onLine nem bloqueia botões', async () => {
+  const { readFileSync } = await import('node:fs');
+  const banner = readFileSync(new URL('../components/PwaUpdateBanner.tsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(banner, /useState\(\s*typeof navigator/);
+  assert.match(banner, /const \[online, setOnline\] = useState\(true\)/);
+  assert.match(styles, /\.pwa-banner-offline \{[^}]*pointer-events: none/);
+});

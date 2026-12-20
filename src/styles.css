@@ -2248,7 +2248,7 @@ textarea:focus-visible,
   font-weight: 800;
 }
 .pwa-banner button:last-child { background: transparent; color: var(--violet-dark); }
-.pwa-banner-offline { background: #eef0f4; border-color: #d7dce6; color: #334155; }
+.pwa-banner-offline { background: #eef0f4; border-color: #d7dce6; color: #334155; pointer-events: none; }
 
 .visually-hidden {
   position: absolute;
