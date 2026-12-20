@@ -30,6 +30,7 @@ público de privacidade/LGPD, segurança e suporte é
 | Fila de sincronização, recuperação, demo e Pomodoro | Navegador/aparelho | Até sincronizar, apagar dados do demo/site ou o navegador limpar o armazenamento | Manter controles locais de exportação/apagamento e mensagens claras de pendência |
 | Cache do PWA | Navegador/aparelho | Conforme service worker e navegador | Não cachear respostas autenticadas da API; revisar a cada mudança de cache |
 | Código e documentação | GitHub público | Enquanto o repositório existir | Nunca incluir dados pessoais reais, segredos ou exportações de usuários |
+| Backup do banco/exportações reais | Armazenamento privado do responsável; artifact criptografado opcional por 7 dias se workflow for habilitado | Proposta: 7 diários, 4 semanais e até 3 mensais fora do GitHub | Criptografar, limitar acesso, apagar vencidos e nunca commitar dump/manifesto real |
 | Logs de provedores | Google, Supabase e Cloudflare | Conforme cada provedor | Inventariar prazos e acessos antes da abertura pública |
 
 ## Eliminação disponível hoje
@@ -56,8 +57,11 @@ público de privacidade/LGPD, segurança e suporte é
    foi instalado e agenda diariamente às 03:17 America/Sao_Paulo. Contas
    inativas e
    exportações do usuário seguem sem rotina.
-3. Sem inventário fechado de logs, backups e prazos dos provedores. O plano
-   gratuito atual do Supabase não oferece backup restaurável contratado.
+3. Sem inventário fechado de logs e prazos dos provedores. O plano gratuito
+   atual do Supabase não oferece backup restaurável contratado/PITR; a rotina
+   gratuita de backup/restauração foi preparada e testada sinteticamente
+   ([BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md)), mas primeiro backup
+   real, restore real e retenção efetiva ainda não foram executados.
 4. Sem revisão jurídica ou aceite de abertura pública. A matriz principal, os casos de borda de colaboração e a API/RLS foram aprovados em 20/12/2026; conflito simultâneo na UI continua pendente.
 5. Exclusão em cascata e anonimização foram provadas em Postgres descartável e
    a migration foi aplicada, mas a exclusão de uma conta real descartável

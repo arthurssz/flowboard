@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
-const ignoredDirs = new Set(['.git', 'node_modules', 'dist', 'coverage']);
+const ignoredDirs = new Set(['.git', 'node_modules', 'dist', 'coverage', 'backups']);
 const ignoredFiles = new Set(['package-lock.json']);
 const patterns = [
   ['private key', /-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/],
@@ -11,6 +11,11 @@ const patterns = [
   ['OpenAI-style key', /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/],
   ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
   ['JWT', /\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/],
+  ['Postgres URL with password', /postgres(?:ql)?:\/\/[^:\s/'"]+:[^@\s/'"]+@/i],
+  [
+    'assigned database URL',
+    /\b(?:DATABASE_URL|RESTORE_DATABASE_URL|FLOWBOARD_DATABASE_URL)\s*[:=]\s*['"][^'"]{12,}['"]/i,
+  ],
   [
     'assigned secret',
     /\b(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|CLIENT_SECRET|API_SECRET|PRIVATE_KEY)\s*[:=]\s*['"][^'"]{12,}['"]/i,

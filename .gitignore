@@ -29,3 +29,13 @@ service-account*.json
 .DS_Store
 .vite/
 coverage/
+
+# Backups do banco/exportações reais — contêm dados pessoais, nunca versionar
+backups/
+*.dump
+*.dump.enc
+*.backup
+flowboard-*.manifest.json
+flowboard-*.dump.sha256
+flowboard-*.dump.enc.sha256
+flowboard-meus-dados-*.json

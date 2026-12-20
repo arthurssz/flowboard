@@ -19,6 +19,7 @@ jurídicos formais ainda precisam ser definidos antes de abrir o app.
 | Sincronização e recuperação | Alterações pendentes, conflitos e exportações de recuperação | Não perder trabalho em falha de rede/reload | Aparelho da pessoa | Fica no navegador até sincronizar/exportar | Fila persistente local, indicador de estado e exportação manual |
 | Demo e Pomodoro | Quadros locais, preferências e sessões de foco | Usar sem conta e registrar foco | Aparelho da pessoa | Sem envio ao servidor no demo | Apagamento local pelo Perfil e exportação JSON |
 | Hospedagem e código | Arquivos públicos do app, documentação e metadados técnicos dos provedores | Publicar demo e portfólio | Build e repositório | Cloudflare Pages e GitHub | Sem dados pessoais reais/segredos no repositório, headers/CSP |
+| Backup e restauração | Dump criptografado do banco, manifesto/checksum e exportações JSON | Recuperar de desastre/migração e testar restauração | Supabase/app | Armazenamento privado do responsável; GitHub Actions somente se workflow opcional for habilitado | Passphrase separada, retenção curta proposta, restore só em alvo descartável; rotina preparada/testada sinteticamente, sem backup real ainda |
 
 ## Bases, necessidade e minimização
 
@@ -46,6 +47,7 @@ jurídicos formais ainda precisam ser definidos antes de abrir o app.
 - Medidas técnicas: RLS, grants mínimos, RPCs `security definer` estreitas,
   hash de token de convite, CSP/headers, varredura de segredos, testes e CI.
 - Incidentes: ver [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
+- Backup/restauração: ver [BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md).
 
 ## Pendências do registro
 
@@ -55,8 +57,8 @@ jurídicos formais ainda precisam ser definidos antes de abrir o app.
 3. Concluir auditoria de dependências quando o registro permitir
    (`npm audit` retornou 403 em 20/12/2026); matriz principal, casos de
    borda de colaboração e API/RLS já aprovados. Conflito simultâneo na UI,
-   exclusão de conta descartável real, backup restaurável, PWA
-   instalado/offline, TalkBack/fonte grande, Google Testing e aceite de
+   exclusão de conta descartável real, primeiro backup real/restore real,
+   PWA instalado/offline, TalkBack/fonte grande, Google Testing e aceite de
    Souza continuam pendentes; não abrir ao público ainda.
 4. Revisar o registro a cada nova categoria de dado, provedor, finalidade ou
    abertura para outras pessoas.

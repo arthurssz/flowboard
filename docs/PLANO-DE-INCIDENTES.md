@@ -4,7 +4,10 @@
 pessoal/de portfólio em testes controlados. O canal público de
 segurança/titular/suporte é [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável
 do projeto. Ainda não há responsável formal nomeado, plantão, backup
-restaurável contratado ou revisão jurídica. Este plano não promete prazos de
+restaurável contratado ou revisão jurídica. A rotina gratuita de
+backup/restauração foi preparada localmente e testada sinteticamente
+([BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md)), mas nenhum backup real
+foi feito nem restore real comprovado. Este plano não promete prazos de
 comunicação que hoje não possam ser cumpridos; antes de abrir para outras
 pessoas, o mantenedor precisa definir responsáveis formais e critérios de
 notificação.
@@ -53,14 +56,16 @@ notificação.
 | Documento corrompido ou conflito | Preservar exportação de recuperação e bloquear sobrescrita silenciosa | Validar documento, versão e fila antes de restaurar |
 | Segredo exposto | Rotacionar/revogar no provedor e varrer repositório/build | Confirmar que o valor antigo não autentica mais |
 | Provedor indisponível | Mostrar erro recuperável e manter fila local | Retomar sincronização sem duplicar/perder alterações |
-| Exclusão indevida | Parar novas exclusões do fluxo afetado e avaliar exportações/backups existentes | Confirmar escopo; não prometer restauração sem backup comprovado |
+| Exclusão indevida | Parar novas exclusões do fluxo afetado e avaliar exportações/backups existentes | Confirmar escopo; restaurar primeiro em alvo descartável e não prometer recuperação sem backup comprovado |
 
 ## Limitações atuais
 
 - Canal público de segurança/titular/suporte: [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com).
 - Sem responsável formal, substituto, plantão ou acordo de nível de serviço.
-- Plano gratuito atual do Supabase sem backup restaurável contratado; restauração
-  completa não é garantida.
+- Plano gratuito atual do Supabase sem backup restaurável contratado/PITR.
+  Scripts/runbook gratuitos estão preparados e testados sinteticamente, mas
+  sem primeiro backup real/restore real; restauração completa não é garantida
+  e o RPO/RTO honesto está em [BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md).
 - Auditoria de dependências ainda bloqueada pelo registro neste ambiente
   (`npm audit` retornou 403 em 20/12/2026).
 - Matriz principal, casos de borda de colaboração e API/RLS aprovados em
@@ -72,7 +77,8 @@ notificação.
 
 ## Antes de abrir para outras pessoas
 
-Definir responsáveis formais, testar restauração/exportação, concluir
+Definir responsáveis formais, fazer primeiro backup real e testar
+restauração em alvo descartável/exportação, concluir
 auditoria de dependências, revisar retenção e comunicação a
 titulares/autoridade com apoio jurídico quando aplicável, e exercitar este
 plano com um incidente simulado.

@@ -76,7 +76,7 @@ implementação.
 - [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real; matriz principal com duas contas aprovada depois
 - [x] Testar colaboração principal e RLS com duas contas reais e API/RLS
       direta simulada com claims reais — aprovado em 20/12/2026, incluindo
-      correção `0007` do achado de não-membro em `log_activity`; suíte 107/107
+      correção `0007` do achado de não-membro em `log_activity`; suíte 112/112
 - [x] Fechar casos de borda de colaboração — saída voluntária, recusa,
       e-mail divergente, expiração/revogação, conflito de versão via API,
       duplicidade pendente e já-membro bloqueados, link com aceite explícito
@@ -88,7 +88,7 @@ implementação.
 - [x] Revisar convites, exposição de e-mail e aceite explícito — membros sem e-mail e aceite explícito provados com duas contas; P0.3 remove link ao revogar e `0003` registra revogação; casos de borda do convite provados acima
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção e migration `0004` testada/autorizada/aplicada com contagens preservadas, desfazer exclusão de cartão/lista por 10s; agendamento diário via `pg_cron` ativo
 - [x] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal público flowboard.contato@gmail.com para privacidade/LGPD, segurança e suporte, monitorado pelo responsável do projeto
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, responsável jurídico formal, backup restaurável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Rotina gratuita de backup/restauração preparada localmente (`pg_dump` custom criptografável, manifesto/checksum, restore só em alvo descartável, workflow opcional e runbook) e testada com fixture sintética, sem backup real/workflow habilitado. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, responsável jurídico formal, primeiro backup real + restore real descartável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
 - [ ] Só abrir para outras pessoas depois das pendências operacionais/jurídicas, Google fora de Testing e aceite de Souza
 
 ## Versão 0.5.0 — acabamento de portfólio ✅ publicada e verificada

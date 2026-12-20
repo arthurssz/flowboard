@@ -19,6 +19,12 @@ dentro do escopo de portfólio do projeto.
 - Verificação offline de links internos e documentação
   (`npm run check:links`), incluída no `npm run lint`.
 - CHANGELOG e documentação de arquitetura/decisões/trade-offs no README.
+- Rotina gratuita de backup/restauração preparada localmente: scripts
+  `backup:db`/`restore:db` com `pg_dump` custom, criptografia opcional,
+  manifesto/checksum, restore somente em alvo descartável, workflow opcional
+  com artifact criptografado de retenção curta e runbook
+  `docs/BACKUP-E-RESTAURACAO.md`. Testada com fixture sintética; nenhum backup
+  real foi feito nem workflow habilitado.
 
 ### Alterado
 
@@ -54,11 +60,11 @@ dentro do escopo de portfólio do projeto.
   divergente, expiração/revogação, conflito de versão via API, duplicidade
   pendente e já-membro bloqueados, link com aceite explícito como Editor e
   reuso negado após `0008`/`0009` + service worker v6. QA limpo, restando
-  só o quadro **Teste**. Suíte: 107/107 testes.
+  só o quadro **Teste**. Suíte: 112/112 testes.
 - Canal público de privacidade/LGPD, segurança e suporte definido:
   flowboard.contato@gmail.com, monitorado pelo responsável do projeto.
 - Continuam pendentes conflito simultâneo na UI, exclusão de conta real
-  descartável, backup restaurável,
+  descartável, primeiro backup real e restore real em alvo descartável,
   `npm audit` (403), PWA instalado/offline, TalkBack/fonte grande, Google
   Testing e aceite de Souza; não abrir ao público ainda.
 

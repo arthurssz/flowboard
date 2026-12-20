@@ -162,7 +162,7 @@ simulada com claims reais aprovaram os casos principais:
   `list_my_boards`, `save_board`, `set_updated_at` e `touch_board`, com
   policies `public` e grants amplos para `anon`/`authenticated`. Contagens
   no inventário: 1 perfil/quadro/membro/atividade, 0 convites, `version` 4;
-  plano Free sem backup.
+  plano Free sem backup contratado/PITR; rotina gratuita preparada em [../docs/BACKUP-E-RESTAURACAO.md](../docs/BACKUP-E-RESTAURACAO.md), sem backup real ainda.
 - A `0002` local ajustada preserva e sincroniza `action/detail` com
   `type/message/metadata`, preserva `boards.updated_by` (preenchido pelo
   trigger via `auth.uid()`, sem grant de escrita do app), converte convite
@@ -193,8 +193,9 @@ DDL/publicação**:
 
 1. Registrar contagens e inventário agregado do banco real (refeito em
    20/12/2026: 1 perfil/quadro/membro/atividade, 0 convites, `version` 4).
-   O plano Free não tem backup: a recuperação depende da transação da
-   migration e de exportação manual prévia, se decidida.
+   O plano Free não tem backup contratado/PITR: antes de DDL, seguir
+   [../docs/BACKUP-E-RESTAURACAO.md](../docs/BACKUP-E-RESTAURACAO.md) e não
+   depender só da transação da migration/exportação manual.
 2. A `0002` ajustada já passou em Postgres descartável com fixture exata do
    schema real inventariado, além dos cenários schema divergente genérico e
    instalação limpa `0001`→`0002`, incluindo reexecução (uma versão anterior
@@ -245,9 +246,13 @@ descartável continua pendente.
   gravado; `token_hash` não sai do banco), testada, autorizada e aplicada
   em 20/12/2026; com service worker v6, link foi aceito explicitamente
   como Editor e reuso foi negado.
-- Suíte local após as correções: 107/107 testes. QA limpo, restando só o
-  quadro **Teste**. Google continua em Testing, sem backup restaurável no
-  plano Free, canal público flowboard.contato@gmail.com, `npm audit` bloqueado com
+- Suíte local após as correções: 112/112 testes. QA limpo, restando só o
+  quadro **Teste**. Google continua em Testing, sem backup restaurável
+  contratado/PITR no plano Free; rotina gratuita de backup/restauração
+  preparada/testada sinteticamente em
+  [../docs/BACKUP-E-RESTAURACAO.md](../docs/BACKUP-E-RESTAURACAO.md), sem
+  backup real/workflow habilitado ainda. Canal público
+  flowboard.contato@gmail.com, `npm audit` bloqueado com
   403, PWA instalado/offline e TalkBack/fonte grande sem prova completa,
   exclusão de conta descartável real e conflito simultâneo na UI pendentes,
   sem aceite de Souza e sem abertura pública ainda.

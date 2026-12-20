@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟢 colaboração provada em 20/12/2026 com duas contas reais e matriz API/RLS direta simulada com claims reais · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; casos de borda de colaboração provados; canal público flowboard.contato@gmail.com; aceite final continua pendente  
-**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟢 collaboration proven on 2026-12-20 with two real accounts and a direct API/RLS matrix simulated with real claims · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; collaboration edge cases proven; public contact flowboard.contato@gmail.com; final acceptance remains pending
+**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟢 colaboração provada em 20/12/2026 com duas contas reais e matriz API/RLS direta simulada com claims reais · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação e rotina de backup do banco preparada localmente, desfazer exclusões e acessibilidade; casos de borda de colaboração provados; canal público flowboard.contato@gmail.com; aceite final continua pendente  
+**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟢 collaboration proven on 2026-12-20 with two real accounts and a direct API/RLS matrix simulated with real claims · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, locally prepared database-backup routine, undo delete and accessibility; collaboration edge cases proven; public contact flowboard.contato@gmail.com; final acceptance remains pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -74,6 +74,10 @@ and accepted.
 - [x] Importação de backup JSON como cópias novas validadas, sem sobrescrever
       quadros; “mover cartão para…” acessível; desfazer exclusão de
       cartão/lista por 10 segundos
+- [x] Rotina gratuita de backup/restauração preparada localmente: `pg_dump`
+      custom criptografável, manifesto/checksum, restore só em alvo descartável
+      e workflow opcional; testada com fixture sintética, **sem backup real
+      feito nem workflow habilitado ainda**
 - [x] Code splitting das telas/painéis pesados e aviso de atualização do PWA
       aguardando confirmação, sem trocar a versão no meio de uma edição
 - [x] E2E leve local do demo e auditoria estática de acessibilidade
@@ -249,8 +253,8 @@ src/
   types.ts      Modelo de dados
   styles.css    Sistema visual (cores, espaçamentos, componentes)
 public/         Manifest e service worker do PWA (ícones PNG são gerados)
-docs/           Roadmap, privacidade, retenção, tratamento e incidentes
-scripts/        Ícones, segredos, links internos e E2E leve do demo
+docs/           Roadmap, privacidade, retenção, tratamento, incidentes e backup
+scripts/        Ícones, segredos, links, E2E leve e backup/restauração do banco
 supabase/       Migrations SQL da colaboração + guia e ressalvas
 ```
 
@@ -315,7 +319,7 @@ Estado honesto em 20/12/2026:
   conflito de versão via API, duplicidade pendente e já-membro bloqueados,
   link com aceite explícito como Editor e reuso negado após `0008`/`0009`
   + service worker v6. QA limpo, restando só o quadro **Teste**.
-  Suíte local: 107/107 testes.
+  Suíte local: 112/112 testes.
 - Exportação JSON, importação como cópias, apagar demo e exclusão completa de
   conta existem; a exclusão de uma conta real descartável ainda faz parte da
   matriz pendente.
@@ -324,8 +328,10 @@ Estado honesto em 20/12/2026:
   America/Sao_Paulo pelo job `flowboard-retention-daily` (`0005`).
 - Canal público de privacidade/LGPD, segurança e suporte:
   [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com),
-  monitorado pelo responsável do projeto. Ainda faltam revisão jurídica/papéis,
-  backup restaurável no plano gratuito, exercício do plano de incidentes e
+  monitorado pelo responsável do projeto. A rotina gratuita de
+  backup/restauração foi preparada e testada sinteticamente, mas ainda faltam
+  primeiro backup real, restore real em alvo descartável, revisão
+  jurídica/papéis, exercício do plano de incidentes e
   auditoria de dependências quando o registro permitir (`npm audit` retornou
   403 neste ambiente em 20/12/2026).
 - Ainda faltam conflito simultâneo na UI, exclusão de conta real
@@ -338,7 +344,8 @@ Documentos operacionais:
 [privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
 [retenção e eliminação](docs/RETENCAO-E-ELIMINACAO.md),
 [registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md),
-[plano de incidentes](docs/PLANO-DE-INCIDENTES.md) e
+[plano de incidentes](docs/PLANO-DE-INCIDENTES.md),
+[backup e restauração](docs/BACKUP-E-RESTAURACAO.md) e
 [SECURITY.md](SECURITY.md). Mudanças por versão: [CHANGELOG.md](CHANGELOG.md).
 
 This public repository must not contain passwords, private keys, tokens or
@@ -352,13 +359,13 @@ non-member `log_activity` fix. Edge cases were also proven: voluntary leave,
 decline, mismatched email, expiry/revocation, API version conflict, pending
 duplicate and already-member invites blocked, and link acceptance explicitly
 as Editor with reuse denied after `0008`/`0009` + service worker v6. QA was
-cleaned up, leaving only the **Teste** board. Local suite: 107/107 tests.
+cleaned up, leaving only the **Teste** board. Local suite: 112/112 tests.
 Retention runs daily at 03:17 America/Sao_Paulo via `pg_cron` (`0005`).
 Public privacy/security/support contact:
 [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitored
 by the project owner. Simultaneous UI conflict, disposable real-account
 deletion, installed/offline PWA, TalkBack/large text, Google Testing exit,
-restorable backup, dependency audit (`npm audit` 403) and Souza's acceptance
+first real backup/restore drill, dependency audit (`npm audit` 403) and Souza's acceptance
 still block public opening.
 
 ## Roteiro · Roadmap

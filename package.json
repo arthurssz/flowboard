@@ -30,7 +30,9 @@
     "test:e2e": "npm run build && node scripts/e2e-demo.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "lint": "npm run typecheck && npm run check:secrets && npm run check:links"
+    "lint": "npm run typecheck && npm run check:secrets && npm run check:links",
+    "backup:db": "node scripts/backup-database.mjs",
+    "restore:db": "node scripts/restore-database.mjs"
   },
   "type": "module",
   "version": "0.5.0",

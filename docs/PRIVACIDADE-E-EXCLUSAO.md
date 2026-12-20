@@ -19,9 +19,11 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 - Exclusão de uma conta real descartável dentro da matriz com duas contas.
 - Revisão jurídica e definição de papéis jurídicos/responsável formal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
 - Conflito simultâneo na UI (conflito de versão via API já provado).
-- Backup restaurável, PWA instalado/offline,
-  TalkBack/fonte grande, Google fora de Testing e aceite de Souza; não
-  abrir ao público ainda.
+- Primeiro backup real e restore real em alvo descartável (rotina gratuita
+  preparada/testada sinteticamente em
+  [BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md)), PWA
+  instalado/offline, TalkBack/fonte grande, Google fora de Testing e aceite
+  de Souza; não abrir ao público ainda.
 - Auditoria de dependências concluída: `npm audit` retornou 403 neste ambiente em 20/12/2026.
 
 ## Desenho da exclusão completa
