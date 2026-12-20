@@ -7,7 +7,7 @@ const migration = readFileSync(
   'utf8',
 );
 
-test('migration 0004 é candidata não aplicada e transacional', () => {
+test('migration 0004 aplicada preserva cabeçalho histórico e é transacional', () => {
   assert.match(migration, /CANDIDATA, NÃO aplicada/);
   assert.match(migration, /^begin;/m);
   assert.match(migration, /^commit;/m);

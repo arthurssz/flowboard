@@ -69,8 +69,9 @@ and accepted.
       aguardando confirmação, sem trocar a versão no meio de uma edição
 - [x] E2E leve local do demo e auditoria estática de acessibilidade
       (contraste AA, headings, alvos, foco, zoom/reflow) na versão local 0.5.0
-- [ ] Migration candidata `0004` de retenção automática: testada em Postgres
-      descartável, **não aplicada** ao Supabase real
+- [x] Migration `0004` de retenção: testada em Postgres descartável,
+      autorizada e **aplicada** ao Supabase real; função só `service_role`,
+      mas `pg_cron` está ausente e o agendamento ainda não existe
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 
@@ -295,8 +296,9 @@ Estado honesto em 20/12/2026:
 - Exportação JSON, importação como cópias, apagar demo e exclusão completa de
   conta existem; a exclusão de uma conta real descartável ainda faz parte da
   matriz pendente.
-- A migration `0004` de retenção automática é candidata testada localmente e
-  **não aplicada**; prazos e agendamento precisam de autorização/confirmação.
+- A migration `0004` de retenção foi testada, autorizada e aplicada; a função
+  existe só para `service_role`, mas `pg_cron` está ausente no projeto, então
+  ainda não há execução automática agendada.
 - Ainda faltam canal público do titular/segurança, revisão jurídica/papéis,
   backup restaurável no plano gratuito, exercício do plano de incidentes e
   auditoria de dependências quando o registro permitir (`npm audit` retornou

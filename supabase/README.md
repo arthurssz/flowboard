@@ -132,7 +132,7 @@ pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
   explícitos; `claim_email_invites` é removida pela `0002`.
 - Histórico: `log_activity` deriva ator/nome da conta, limita tipos,
   mensagem, metadata e taxa; eventos de sistema são reservados ao servidor.
-  A retenção automática `0004` é candidata testada localmente, não aplicada.
+  A retenção `0004` foi aplicada e verificada; sem `pg_cron`, ainda não há agendamento automático.
 - Perfis/membros: colegas veem nome/avatar e papel, sem e-mail pela lista
   de membros nem grant de leitura do e-mail em `profiles`.
 
@@ -218,6 +218,6 @@ contas continua pendente.
   exata, autorizada, aplicada e verificada em 20/12/2026.
 - `0003`: privacidade/exclusão/limites, testada em Postgres descartável,
   autorizada, aplicada e verificada em 20/12/2026.
-- `0004`: retenção automática candidata, testada em Postgres descartável e
-  **não aplicada**. Aplicar exige autorização específica, confirmação dos
-  prazos e definição de agendamento.
+- `0004`: retenção testada em Postgres descartável, autorizada, aplicada e
+  verificada em 20/12/2026; função só `service_role`, contagens preservadas.
+  `pg_cron` está ausente, então o agendamento automático ainda não existe.
