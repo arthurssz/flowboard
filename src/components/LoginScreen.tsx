@@ -5,18 +5,25 @@ interface LoginScreenProps {
   onEnterDemo: () => void;
   /** Chegou por link de convite: entrar com Google aceita o convite. */
   invitePending?: boolean;
+  sessionNotice?: string | null;
 }
 
 /**
  * Tela de entrada: prévia do app antes de entrar, Google como ação
  * principal e modo demo como alternativa sem compromisso.
  */
-export function LoginScreen({ onEnterDemo, invitePending }: LoginScreenProps) {
+export function LoginScreen({ onEnterDemo, invitePending, sessionNotice }: LoginScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function signInWithGoogle() {
-    const supabase = await getSupabase();
+    let supabase;
+    try {
+      supabase = await getSupabase();
+    } catch {
+      setNotice('Não foi possível preparar o login com Google. Tente de novo.');
+      return;
+    }
     if (!supabase) {
       setNotice(
         'O login com Google será ativado assim que o Supabase for configurado. ' +
@@ -47,7 +54,7 @@ export function LoginScreen({ onEnterDemo, invitePending }: LoginScreenProps) {
         <h1 className="login-title">FlowBoard</h1>
         <p className="login-subtitle">
           {invitePending
-            ? 'Você foi convidado para um quadro. Entre com Google para aceitar o convite.'
+            ? 'Você foi convidado para um quadro. Entre com Google e confirme o aceite do convite.'
             : 'Veja como seus projetos ficam organizados — depois entre em segundos.'}
         </p>
 
@@ -78,9 +85,9 @@ export function LoginScreen({ onEnterDemo, invitePending }: LoginScreenProps) {
           Explorar modo demo
         </button>
 
-        {notice && (
+        {(sessionNotice || notice) && (
           <p className="login-notice" role="status">
-            {notice}
+            {sessionNotice ?? notice}
           </p>
         )}
 

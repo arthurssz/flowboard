@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5 em revisão/correções; documentação corrigida após auditoria  
-**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5 under review/fixes; documentation corrected after audit
+**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5/P0.1 com código e migration ajustados **localmente** após inventário real refeito em 20/12/2026, ainda não aplicados nem testados no ambiente real  
+**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5/P0.1 code and migration adjusted **locally** after the real schema was re-inventoried on 2026-12-20, not yet applied or tested in the real environment
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -62,7 +62,7 @@ and accepted.
 - [x] Manifest, ícones e service worker do PWA publicados
 - [ ] Instalação no Android e abertura offline desde a primeira visita
       ainda precisam de teste real
-- [x] 16 testes automatizados de lógica pura e CI no GitHub Actions
+- [x] 41 testes automatizados locais (lógica, colaboração e teste estático da migration 0002) e migration ajustada testada em Postgres descartável com fixture exata do schema real; CI publicado ainda corresponde à base anterior
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 
@@ -185,16 +185,14 @@ cinco tabelas existem, mas o schema real **diverge** da migration versionada
 afirmamos que a migration `0001` foi aplicada como escrita. A demo está
 publicada no Cloudflare Pages, as variáveis estão ligadas no ambiente
 publicado, o domínio foi autorizado no Google/Supabase e o login Google foi
-testado em modo controlado. Reconciliação do banco e testes de colaboração
-com duas contas são itens da Etapa 5.
+testado em modo controlado. A fatia P0.1 da Etapa 5 preparou a migration de reconciliação `0002` e o app para RPCs/aceite explícito/erros visíveis. O inventário real refeito em 20/12/2026 divergiu do anterior (ex.: `activity_log.action/detail`, `boards.updated_by`, funções legadas próprias); a `0002` foi ajustada para esse schema, testada com fixture exata e **aplicada ao Supabase real em 20/12/2026** com sucesso, preservando 1 perfil, 1 quadro (versão 4), 1 membro, 0 convites e 1 atividade. Verificação pós-aplicação confirmou funções legadas ausentes, policies só para `authenticated` e nenhum grant/`EXECUTE` para `anon`/`PUBLIC`. Colaboração ainda não foi comprovada com duas contas/API direta.
 
 In the real FlowBoard project, a SQL script was executed in Supabase and the
 five tables exist, but the real schema **diverges** from versioned migration
 `0001` (different columns, functions, policies and grants). We therefore do
 not claim migration `0001` was applied as written. The demo is published on
 Cloudflare Pages, production variables are wired, the domain is authorized in
-Google/Supabase and Google sign-in was tested in controlled mode. Database
-reconciliation and two-account collaboration tests are Stage 5 work.
+Google/Supabase and Google sign-in was tested in controlled mode. Stage 5/P0.1 prepared reconciliation migration `0002` and app changes for RPCs, explicit invite acceptance and visible errors. The real schema re-inventoried on 2026-12-20 differed from the earlier inventory (e.g. `activity_log.action/detail`, `boards.updated_by`, its own legacy functions); `0002` was adjusted for that schema, tested against an exact fixture and **applied successfully to the real Supabase project on 2026-12-20**, preserving the existing rows. Collaboration is not yet proven with two accounts/direct API calls.
 
 ## Tecnologias · Tech stack
 

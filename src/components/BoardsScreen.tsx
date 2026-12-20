@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { BoardTemplate } from '../data/templates';
 import { boardDueAlerts } from '../lib/dates';
-import { canDeleteBoard } from '../lib/permissions';
+import { canDeleteBoard, canDeleteCloudBoard } from '../lib/permissions';
 import { boardProgress, type BoardsStore } from '../store/useBoards';
 import { ROLE_LABELS, type Board } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -169,7 +169,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                     <span style={{ width: `${percent}%` }} />
                   </span>
                 </button>
-                {canDeleteBoard(store.roleFor(board.id)) && (
+                {(store.cloud ? canDeleteCloudBoard(store.roleFor(board.id)) : canDeleteBoard(store.roleFor(board.id))) && (
                 <button
                   type="button"
                   className="icon-button board-delete"

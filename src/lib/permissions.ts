@@ -52,3 +52,18 @@ export function inviteIsUsable(
 ): boolean {
   return invite.status === 'pending' && new Date(invite.expiresAt) > now;
 }
+
+
+/** Na nuvem, papel desconhecido/ausente nunca vira demo editável. */
+export function canEditCloud(role: BoardRole | null | undefined): boolean {
+  return role === 'owner' || role === 'editor';
+}
+export function isReadOnlyCloud(role: BoardRole | null | undefined): boolean {
+  return !canEditCloud(role);
+}
+export function canDeleteCloudBoard(role: BoardRole | null | undefined): boolean {
+  return role === 'owner';
+}
+export function isBoardRole(value: unknown): value is BoardRole {
+  return value === 'owner' || value === 'editor' || value === 'viewer';
+}

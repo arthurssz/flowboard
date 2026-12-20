@@ -13,6 +13,11 @@ import {
   type Card,
   type Label,
   type LabelColor,
+  IDLE_COLLABORATION,
+  type CollaborationState,
+  type LoadState,
+  type PendingEmailInvite,
+  type RealtimeState,
 } from '../types';
 import {
   addCardOp,
@@ -178,6 +183,15 @@ export interface BoardsStore {
   membersFor: (boardId: string) => BoardMember[];
   invitesFor: (boardId: string) => BoardInvite[];
   activityFor: (boardId: string) => ActivityEntry[];
+  collaborationStateFor: (boardId: string) => CollaborationState;
+  realtimeState: RealtimeState;
+  emailInvites: PendingEmailInvite[];
+  emailInvitesState: LoadState;
+  emailInvitesError: string | null;
+  refreshEmailInvites: () => void;
+  acceptEmailInvite: (inviteId: string) => Promise<string | null>;
+  declineEmailInvite: (inviteId: string) => Promise<boolean>;
+  leaveBoard: (boardId: string) => Promise<boolean>;
   /** Carrega membros/convites/atividades do quadro (nuvem). */
   loadCollaboration: (boardId: string) => void;
   /** Convida por e-mail ou gera link; devolve o link do convite. */
@@ -204,6 +218,15 @@ export const noCollaboration: Pick<
   | 'membersFor'
   | 'invitesFor'
   | 'activityFor'
+  | 'collaborationStateFor'
+  | 'realtimeState'
+  | 'emailInvites'
+  | 'emailInvitesState'
+  | 'emailInvitesError'
+  | 'refreshEmailInvites'
+  | 'acceptEmailInvite'
+  | 'declineEmailInvite'
+  | 'leaveBoard'
   | 'loadCollaboration'
   | 'invite'
   | 'revokeInvite'
@@ -218,6 +241,15 @@ export const noCollaboration: Pick<
   membersFor: () => [],
   invitesFor: () => [],
   activityFor: () => [],
+  collaborationStateFor: () => IDLE_COLLABORATION,
+  realtimeState: 'idle',
+  emailInvites: [],
+  emailInvitesState: 'idle',
+  emailInvitesError: null,
+  refreshEmailInvites: () => undefined,
+  acceptEmailInvite: async () => null,
+  declineEmailInvite: async () => false,
+  leaveBoard: async () => false,
   loadCollaboration: () => undefined,
   invite: async () => null,
   revokeInvite: () => undefined,

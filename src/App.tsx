@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BoardScreen } from './components/BoardScreen';
 import { BoardsScreen } from './components/BoardsScreen';
 import { BottomNav } from './components/BottomNav';
@@ -22,8 +22,8 @@ const PENDING_INVITE_KEY = 'flowboard.pendingInvite';
  * - Demo: quadros locais no aparelho, sem conta (Etapas 1 e 2).
  * - Google: quadros na nuvem com colaboração (Etapa 3).
  * - Link de convite (?invite=TOKEN): o token fica guardado na aba
- *   até a pessoa entrar com Google; aí o convite é aceito e o
- *   quadro abre. O token sai da barra de endereço na hora.
+ *   até a pessoa entrar com Google e confirmar explicitamente o
+ *   aceite. O token sai da barra de endereço na hora.
  */
 export default function App() {
   const localStore = useBoards();
@@ -50,7 +50,9 @@ export default function App() {
       return null;
     }
   });
-  const inviteAttemptedRef = useRef<string | null>(null);
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const pomodoro = usePomodoro();
   const [calendarCard, setCalendarCard] = useState<{
     boardId: string;
@@ -87,21 +89,41 @@ export default function App() {
       });
     };
 
-    getSupabase().then(async (supabase) => {
-      if (!supabase || cancelled) return;
-
-      const { data } = await supabase.auth.getSession();
-      if (cancelled) return;
-      if (data.session?.user) applyUser(data.session.user);
-      setCheckingSession(false);
-
-      const { data: listener } = supabase.auth.onAuthStateChange(
-        (_event, authSession) => {
-          if (authSession?.user) applyUser(authSession.user);
-        },
-      );
-      unsubscribe = () => listener.subscription.unsubscribe();
-    });
+    void (async () => {
+      try {
+        const supabase = await getSupabase();
+        if (!supabase || cancelled) return;
+        const { data, error } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (error) {
+          setSessionNotice(
+            'Não consegui verificar sua sessão. Entre novamente ou use o modo demo.',
+          );
+        } else if (data.session?.user) {
+          applyUser(data.session.user);
+        }
+        const { data: listener } = supabase.auth.onAuthStateChange(
+          (event, authSession) => {
+            if (authSession?.user) {
+              setSessionNotice(null);
+              applyUser(authSession.user);
+            } else if (event === 'SIGNED_OUT') {
+              setSession(null);
+              setScreen({ name: 'boards' });
+            }
+          },
+        );
+        unsubscribe = () => listener.subscription.unsubscribe();
+      } catch {
+        if (!cancelled) {
+          setSessionNotice(
+            'Não consegui preparar a sessão. Verifique a conexão e tente novamente.',
+          );
+        }
+      } finally {
+        if (!cancelled) setCheckingSession(false);
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -109,29 +131,46 @@ export default function App() {
     };
   }, []);
 
-  // Com login feito e convite pendente: aceita e abre o quadro.
-  useEffect(() => {
-    if (session?.kind !== 'user' || !pendingInvite) return;
-    if (inviteAttemptedRef.current === pendingInvite) return;
-    inviteAttemptedRef.current = pendingInvite;
-
-    void cloudStore.acceptInviteToken(pendingInvite).then((boardId) => {
-      try {
-        sessionStorage.removeItem(PENDING_INVITE_KEY);
-      } catch {
-        // Sem armazenamento, o token já foi tentado uma vez.
-      }
+  async function acceptPendingInvite() {
+    if (!pendingInvite || inviteBusy || session?.kind !== 'user') return;
+    setInviteBusy(true);
+    setInviteNotice(null);
+    const result = await cloudStore.acceptInviteToken(pendingInvite);
+    setInviteBusy(false);
+    if (result.boardId) {
+      try { sessionStorage.removeItem(PENDING_INVITE_KEY); } catch { /* segue sem storage */ }
       setPendingInvite(null);
-      if (boardId) setScreen({ name: 'board', boardId });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, pendingInvite]);
+      setScreen({ name: 'board', boardId: result.boardId });
+    } else if (!result.retryable) {
+      try { sessionStorage.removeItem(PENDING_INVITE_KEY); } catch { /* segue sem storage */ }
+      setPendingInvite(null);
+      setInviteNotice(result.message);
+    } else {
+      setInviteNotice(`${result.message} O convite continua guardado para tentar de novo.`);
+    }
+  }
+
+  function declinePendingInvite() {
+    try { sessionStorage.removeItem(PENDING_INVITE_KEY); } catch { /* segue sem storage */ }
+    setPendingInvite(null);
+    setInviteNotice('Convite recusado neste aparelho.');
+  }
 
   async function signOut() {
     if (session?.kind === 'user') {
-      const supabase = await getSupabase();
-      await supabase?.auth.signOut();
+      try {
+        const supabase = await getSupabase();
+        if (!supabase) throw new Error('Supabase indisponível');
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+      } catch {
+        setSessionNotice(
+          'Não consegui sair da conta agora. Verifique a conexão e tente novamente.',
+        );
+        return;
+      }
     }
+    setSessionNotice(null);
     setSession(null);
     setScreen({ name: 'boards' });
   }
@@ -150,6 +189,7 @@ export default function App() {
     return (
       <LoginScreen
         invitePending={Boolean(pendingInvite)}
+        sessionNotice={sessionNotice}
         onEnterDemo={() => {
           setSession({ kind: 'demo' });
           setScreen({ name: 'boards' });
@@ -201,12 +241,73 @@ export default function App() {
     <div className="app-shell">
       {pendingInvite && session.kind === 'demo' && (
         <div className="invite-banner" role="status">
-          <span>Você tem um convite para um quadro. Entre com Google para aceitar.</span>
+          <span>Você tem um convite para um quadro. Entre com Google para revisar e aceitar.</span>
           <button type="button" onClick={() => void signOut()}>
             Entrar
           </button>
         </div>
       )}
+
+      {pendingInvite && session.kind === 'user' && (
+        <div className="invite-banner invite-banner-actions" role="status">
+          <span>Você foi convidado para um quadro. Aceitar agora?</span>
+          <span className="invite-banner-buttons">
+            <button type="button" disabled={inviteBusy} onClick={() => void acceptPendingInvite()}>
+              {inviteBusy ? 'Aceitando…' : 'Aceitar convite'}
+            </button>
+            <button type="button" disabled={inviteBusy} onClick={declinePendingInvite}>
+              Recusar
+            </button>
+          </span>
+        </div>
+      )}
+
+      {inviteNotice && (
+        <div className="invite-banner" role="alert">
+          <span>{inviteNotice}</span>
+          <button type="button" onClick={() => setInviteNotice(null)}>Fechar</button>
+        </div>
+      )}
+
+      {sessionNotice && session.kind === 'user' && (
+        <div className="invite-banner" role="alert">
+          <span>{sessionNotice}</span>
+          <button type="button" onClick={() => setSessionNotice(null)}>Fechar</button>
+        </div>
+      )}
+
+      {session.kind === 'user' && store.emailInvitesState === 'error' && (
+        <div className="invite-banner" role="alert">
+          <span>{store.emailInvitesError}</span>
+          <button type="button" onClick={store.refreshEmailInvites}>Tentar novamente</button>
+        </div>
+      )}
+
+      {session.kind === 'user' &&
+        store.emailInvites.map((invite) => (
+          <div className="invite-banner invite-banner-actions" role="status" key={invite.id}>
+            <span>
+              Convite para <strong>{invite.boardTitle}</strong> como{' '}
+              {invite.role === 'editor' ? 'editor' : 'leitor'}
+              {invite.invitedByName ? `, de ${invite.invitedByName}` : ''}.
+            </span>
+            <span className="invite-banner-buttons">
+              <button
+                type="button"
+                onClick={() =>
+                  void store.acceptEmailInvite(invite.id).then((boardId) => {
+                    if (boardId) setScreen({ name: 'board', boardId });
+                  })
+                }
+              >
+                Aceitar
+              </button>
+              <button type="button" onClick={() => void store.declineEmailInvite(invite.id)}>
+                Recusar
+              </button>
+            </span>
+          </div>
+        ))}
 
       {screen.name === 'boards' && (
         <BoardsScreen
@@ -253,7 +354,9 @@ export default function App() {
           }
           canCompleteTask={
             !pomodoro.state.task ||
-            store.roleFor(pomodoro.state.task.boardId) !== 'viewer'
+            !store.cloud ||
+            store.roleFor(pomodoro.state.task.boardId) === 'owner' ||
+            store.roleFor(pomodoro.state.task.boardId) === 'editor'
           }
           onTaskCompleted={(boardId, cardId) => store.completeCard(boardId, cardId)}
         />
@@ -294,7 +397,12 @@ export default function App() {
           onStartFocus={() =>
             startFocus(calendarSelection.board.id, calendarSelection.card.id)
           }
-          readOnly={store.roleFor(calendarSelection.board.id) === 'viewer'}
+          readOnly={
+            store.cloud
+              ? store.roleFor(calendarSelection.board.id) !== 'owner' &&
+                store.roleFor(calendarSelection.board.id) !== 'editor'
+              : false
+          }
         />
       )}
 

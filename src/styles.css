@@ -2084,3 +2084,18 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Etapa 5 P0.1 — erros recuperáveis de colaboração */
+.collab-error {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid #fecdd3;
+  border-radius: 14px;
+  background: #fff1f2;
+  color: #881337;
+}
+.collab-error p { margin: 0; }
+.invite-banner-actions { align-items: center; }
+.invite-banner-buttons { display: inline-flex; gap: 8px; flex-wrap: wrap; }

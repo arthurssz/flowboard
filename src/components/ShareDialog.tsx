@@ -38,6 +38,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
   const manage = canManageMembers(role);
   const members = store.membersFor(board.id);
   const invites = store.invitesFor(board.id);
+  const collaboration = store.collaborationStateFor(board.id);
 
   async function copyLink(value: string) {
     try {
@@ -58,7 +59,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
       setEmail('');
       setLink(created);
       setNotice(
-        `Convite criado para ${clean}. Quando a pessoa entrar com esse e-mail, ela entra no quadro automaticamente. Você também pode enviar o link abaixo.`,
+        `Convite criado para ${clean}. A pessoa precisa entrar com esse e-mail e aceitar explicitamente. Você também pode enviar o link abaixo.`,
       );
     }
   }
@@ -81,9 +82,11 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
           <div>
             <h2 className="sheet-title">{board.title}</h2>
             <p className="share-subtitle">
-              {members.length === 0
+              {collaboration.members === 'loading'
                 ? 'Carregando quem participa…'
-                : members.length === 1
+                : collaboration.members === 'error'
+                  ? 'Não consegui carregar quem participa'
+                  : members.length === 1
                   ? 'Só você por enquanto'
                   : `Compartilhado com ${members.length - 1} ${
                       members.length - 1 === 1 ? 'pessoa' : 'pessoas'
@@ -96,6 +99,15 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
             </svg>
           </button>
         </header>
+
+        {collaboration.members === 'error' && (
+          <div className="collab-error" role="alert">
+            <p>{collaboration.errors.members}</p>
+            <button type="button" className="btn btn-outline btn-small" onClick={() => store.loadCollaboration(board.id)}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
 
         {manage ? (
           <>
@@ -161,10 +173,21 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
             )}
           </>
         ) : (
+          <>
           <p className="share-note">
             Você participa como {role ? ROLE_LABELS[role].toLowerCase() : 'membro'}.
             Só o dono do quadro pode convidar e mudar papéis.
           </p>
+          {role !== 'owner' && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void store.leaveBoard(board.id).then((left) => left && onClose())}
+            >
+              Sair deste quadro
+            </button>
+          )}
+          </>
         )}
 
         <h3 className="detail-section">Quem tem acesso</h3>
@@ -183,9 +206,6 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
                   {member.name}
                   {member.userId === currentUserId ? ' (você)' : ''}
                 </strong>
-                {member.email && member.email !== member.name && (
-                  <span>{member.email}</span>
-                )}
               </span>
               {manage && member.role !== 'owner' ? (
                 <>
@@ -224,6 +244,20 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
           ))}
         </ul>
 
+        {manage && collaboration.invites === 'loading' && (
+          <p className="share-note" role="status">Carregando convites pendentes…</p>
+        )}
+        {manage && collaboration.invites === 'error' && (
+          <div className="collab-error" role="alert">
+            <p>{collaboration.errors.invites}</p>
+            <button type="button" className="btn btn-outline btn-small" onClick={() => store.loadCollaboration(board.id)}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+        {manage && collaboration.invites === 'ready' && invites.length === 0 && (
+          <p className="share-note">Nenhum convite pendente.</p>
+        )}
         {manage && invites.length > 0 && (
           <>
             <h3 className="detail-section">Convites pendentes</h3>

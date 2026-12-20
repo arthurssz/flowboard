@@ -61,12 +61,12 @@ implementação.
 ## Etapa 5 — Revisão, segurança e correções 🔎
 - [x] Auditoria completa de produto, código, segurança e LGPD (20/12/2026)
 - [x] Corrigir documentação e issues para refletir o estado real
-- [ ] Reconciliar schema real e app sem apagar dados
-- [ ] Parar de engolir erros em Compartilhar, Atividades e convites
+- [x] Reconciliar schema real e app sem apagar dados — P0.1: inventário real refeito em 20/12/2026, migration `0002` ajustada para `activity_log.action/detail`, `boards.updated_by` e funções legadas reais, testada com fixture exata e **aplicada ao Supabase real** com contagens preservadas e verificação de policies/grants/funções
+- [ ] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 implementado e migration aplicada; aguardando publicação/teste real do app
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
 - [ ] Corrigir sincronização, recuperação e risco de perda de dados
 - [ ] Validar limites/estrutura do documento e histórico de atividades
-- [ ] Revisar convites, exposição de e-mail e aceite explícito
+- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 local usa RPCs, oculta e-mail de colegas e exige aceite; falta prova com duas contas/API
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados
 - [ ] Política de privacidade, termos e canal do titular
 - [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes

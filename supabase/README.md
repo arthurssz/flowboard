@@ -1,33 +1,49 @@
-# FlowBoard no Supabase — desenho da Etapa 3 (colaboração)
+# FlowBoard no Supabase — colaboração e reconciliação P0.1
 
 > **Estado real em 20/12/2026:** um script SQL foi executado no projeto
 > Supabase do FlowBoard e as cinco tabelas existem, mas o schema real
 > **diverge** da migration versionada `0001` em colunas, funções, policies,
-> triggers e grants. Compartilhar, Atividades e convites não estão
-> comprovados e falham contra esse banco. Não trate este guia como prova de
+> triggers e grants. Compartilhar, Atividades e convites ainda não estão
+> comprovados com duas contas. Não trate este guia como prova de
 > que a migration `0001` foi aplicada como escrita no projeto real.
 >
-> A reconciliação segura, sem apagar dados, é trabalho da Etapa 5 e exige
-> inventário do schema, migration própria, autorização explícita para DDL e
-> teste com duas contas. Não rode a `0001` por cima do banco real esperando
-> que ela corrija divergências.
+> A fatia P0.1 da Etapa 5 preparou
+> [`migrations/0002_stage5_reconciliation.sql`](migrations/0002_stage5_reconciliation.sql),
+> transacional/idempotente e sem apagar linhas, para convergir o schema real
+> divergente e uma instalação limpa após a `0001`. O **inventário real foi
+> refeito em 20/12/2026** e divergiu do inventário anterior (ver
+> “Limitações e divergências conhecidas”); a `0002` foi ajustada
+> para esse schema — `activity_log.action/detail` legados sincronizados com
+> `type/message/metadata`, `boards.updated_by` preservado, funções legadas
+> reais removidas e varredura dinâmica de `EXECUTE`. Uma versão anterior da
+> `0002` passou em Postgres descartável (schema divergente e `0001`→`0002`,
+> incluindo reexecução); a versão ajustada também passou com fixture exata do schema real e foi
+> **aplicada ao Supabase real em 20/12/2026**, após autorização explícita,
+> conferência de SHA-256 e verificação pós-aplicação. Contagens foram
+> preservadas (1 perfil, 1 quadro versão 4, 1 membro, 0 convites,
+> 1 atividade), funções legadas ficaram ausentes e não restaram grants ou
+> `EXECUTE` para `anon`/`PUBLIC`. Falta teste com duas contas e API direta. Não rode a `0001` por cima do banco
+> real esperando que ela corrija divergências.
 
-Este guia descreve o desenho versionado e como estudá-lo em um projeto novo
-e vazio. O app não cria tabelas sozinho.
+Este guia descreve o desenho versionado, a reconciliação P0.1 aplicada e como
+estudá-los em um projeto novo e vazio. O app não cria tabelas sozinho.
 
 ## Como estudar/aplicar em projeto novo e vazio
 
 1. Abra o [Supabase Dashboard](https://supabase.com/dashboard) e entre
    no projeto **flowboard**.
 2. No menu lateral, abra **SQL Editor** → **New query**.
-3. Cole o conteúdo inteiro de
-   [`migrations/0001_stage3_collaboration.sql`](migrations/0001_stage3_collaboration.sql).
+3. Cole e execute, nesta ordem, o conteúdo inteiro de
+   [`migrations/0001_stage3_collaboration.sql`](migrations/0001_stage3_collaboration.sql)
+   e depois de [`migrations/0002_stage5_reconciliation.sql`](migrations/0002_stage5_reconciliation.sql).
+   Em banco existente divergente, **não** rode a `0001`; a candidata é só a
+   `0002`, após autorização e verificações.
 4. Clique em **Run**. Deve terminar sem erro ("Success. No rows returned").
 5. Confira em **Table Editor** que surgiram as tabelas `profiles`,
    `boards`, `board_members`, `board_invites` e `activity_log`.
 6. Confira em **Database → Replication** (ou **Realtime**) que as
-   tabelas `boards`, `board_members`, `board_invites` e
-   `activity_log` estão na publicação `supabase_realtime`
+   tabelas `boards`, `board_members` e `activity_log` estão na publicação
+   `supabase_realtime` (`board_invites` ficou fora na verificação real)
    (a migration já faz isso; é só conferir).
 
 O script usa `if not exists` em partes da criação, mas isso **não** o torna
@@ -96,11 +112,13 @@ Trade-offs assumidos, com os olhos abertos:
 
 ## Segurança pretendida (Row Level Security)
 
-No desenho da migration `0001`, todas as tabelas têm RLS ativado. Resumo das
-regras pretendidas — **ainda não comprovadas no banco real divergente**:
+Na migration aplicada `0002`, todas as tabelas têm RLS, policies só para
+`authenticated`, grants mínimos por coluna e RPCs estreitas. A verificação
+pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
+`anon`/`PUBLIC`; o comportamento completo ainda precisa de duas contas/API:
 
-- Sem login: nada deveria ser visível ou editável; isso depende também de
-  grants/EXECUTE mínimos, que precisam ser explicitados e testados.
+- Sem login: verificação pós-aplicação encontrou zero grants e zero
+  `EXECUTE` para `anon`/`PUBLIC`; falta provar via API direta.
 - Quadro: só membros leem; dono/editor escrevem; **leitor não
   escreve**; só o dono exclui o quadro e gerencia membros/convites.
 - Um quadro nunca fica sem dono (gatilho bloqueia remover/rebaixar
@@ -109,33 +127,73 @@ regras pretendidas — **ainda não comprovadas no banco real divergente**:
   (security definer, `search_path` fixo): valida hash, prazo e
   status, entra com o papel do convite e nunca rebaixa quem já é
   membro. O token em si nunca fica no banco.
-- Convite por e-mail é reivindicado no login por
-  `claim_email_invites`, só quando o e-mail da conta confere.
-- Histórico: no desenho atual, membros leem e inserem com `actor_id`
-  próprio, mas `actor_name`, tipo e mensagem ainda são escolhidos pelo
-  cliente; controlar isso no banco é item da Etapa 5.
-- Perfis: cada pessoa vê o próprio e o de colegas de quadro — e de
-  mais ninguém.
+- Convite por e-mail **não** entra sozinho: `list_my_email_invites`,
+  `accept_email_invite` e `decline_email_invite` exigem aceite/recusa
+  explícitos; `claim_email_invites` é removida pela `0002`.
+- Histórico: `log_activity` deriva ator/nome da conta, limita tipos,
+  mensagem, metadata e taxa; eventos de sistema são reservados ao servidor.
+  Retenção formal ainda é item posterior da Etapa 5/LGPD.
+- Perfis/membros: colegas veem nome/avatar e papel, sem e-mail pela lista
+  de membros nem grant de leitura do e-mail em `profiles`.
 
 ## Limitações e divergências conhecidas
 
-- O banco real diverge da `0001`: por exemplo, usa `profiles.name`,
-  `board_members.created_at/invited_by`, convites com
-  `invited_by/accepted_at/revoked_at` e funções como `accept_invite`,
-  `create_invite` e `shares_board`, enquanto o app/migration esperam
-  `display_name`, `joined_at`, `status/created_by`, `actor_name`,
-  `accept_board_invite`, `claim_email_invites` e `shares_board_with`.
-- Mesmo a `0001` como desenho precisa de endurecimento: grants mínimos,
-  EXECUTE restrito dos helpers, validação/limites do documento, versão não
-  manipulável, convites/membros/atividade controlados pelo banco e e-mail de
-  colegas oculto por padrão.
+- Inventário real refeito em 20/12/2026 (substitui o inventário anterior,
+  que estava errado): `profiles` tem `display_name` (sem `name`); `boards`
+  tem `title` default `'Meu board'`, `document` default `{"columns":[]}`,
+  `version` bigint e `updated_by` nullable; `board_members` não tem
+  `joined_at`; `board_invites` tem `status`
+  pending/accepted/revoked/expired, `role` aceitando até `owner` e não tem
+  `created_by`/`revoked_at`/`declined_at`; `activity_log` tem `id` bigint
+  identity always, `actor_name` e `action` NOT NULL com check
+  (create/save/invite/join/member_role/member_remove/invite_revoke/rename)
+  + `detail`, sem `type/message/metadata`. Funções reais incluem
+  `accept_board_invite`, `can_view_board`, `create_board`, `invite_to_board`,
+  `list_my_boards`, `save_board`, `set_updated_at` e `touch_board`, com
+  policies `public` e grants amplos para `anon`/`authenticated`. Contagens
+  no inventário: 1 perfil/quadro/membro/atividade, 0 convites, `version` 4;
+  plano Free sem backup.
+- A `0002` local ajustada preserva e sincroniza `action/detail` com
+  `type/message/metadata`, preserva `boards.updated_by` (preenchido pelo
+  trigger via `auth.uid()`, sem grant de escrita do app), converte convite
+  legado `owner` para `viewer` com check novo prevalecendo, remove as
+  funções legadas reais e faz varredura dinâmica de `EXECUTE` em `public`
+  (allowlist canônica para `authenticated`). Também endereça grants
+  mínimos, limites básicos do documento, versão controlada pelo servidor,
+  convites/membros/atividade por RPC e e-mail de colegas oculto; tudo isso
+  continua **não aplicado e não comprovado** no ambiente real,
+  DDL autorizado + duas contas + API direta.
 
 - Convite por e-mail **não envia e-mail** sozinho (isso exigiria um
-  serviço de envio): a pessoa entra automaticamente ao logar com
-  aquele e-mail, e o app também gera um link para enviar manualmente
-  por onde quiser (WhatsApp, e-mail etc.).
+  serviço de envio): no P0.1 local, a pessoa entra com aquele e-mail, vê o
+  convite pendente e aceita ou recusa explicitamente; o app também gera um
+  link para enviar manualmente por onde quiser (WhatsApp, e-mail etc.).
 - O app do Google em modo **Testing** só aceita usuários de teste.
   Para qualquer pessoa entrar, é preciso publicar o app no Google
   Cloud (exige página inicial e política de privacidade públicas).
 - Quadros muito grandes (milhares de cartões) deixariam o documento
   pesado; fora do escopo atual.
+
+
+## P0.1 local — aplicação e verificação futuras
+
+Ordem segura proposta, **somente após autorização explícita de Souza para
+DDL/publicação**:
+
+1. Registrar contagens e inventário agregado do banco real (refeito em
+   20/12/2026: 1 perfil/quadro/membro/atividade, 0 convites, `version` 4).
+   O plano Free não tem backup: a recuperação depende da transação da
+   migration e de exportação manual prévia, se decidida.
+2. A `0002` ajustada já passou em Postgres descartável com fixture exata do
+   schema real inventariado, além dos cenários schema divergente genérico e
+   instalação limpa `0001`→`0002`, incluindo reexecução (uma versão anterior
+   já passou nos dois últimos).
+3. Aplicar a `0002` inteira no SQL Editor; se falhar, a transação deve
+   reverter tudo — não aplicar trechos manualmente sem nova revisão.
+4. Rodar os SELECTs agregados comentados no fim da migration e conferir
+   policies/grants/FKs/checks/realtime, sem expor e-mail/token/documento.
+5. Publicar o app P0.1 somente em janela coordenada com a migration, porque
+   app novo espera as RPCs da `0002`.
+6. Testar com duas contas reais: convite link/e-mail, aceite/recusa, papéis,
+   remoção/saída, realtime, histórico e chamadas diretas à API como
+   anon/editor/viewer/não-membro.

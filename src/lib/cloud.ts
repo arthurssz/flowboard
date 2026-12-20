@@ -1,11 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeBoards } from '../store/useBoards';
+import {
+  mapActivityRow,
+  mapInviteRow,
+  mapMemberRow,
+  mapPendingEmailInviteRow,
+  normalizeEmail,
+} from './collaboration';
+import { isBoardRole } from './permissions';
 import type {
   ActivityEntry,
   Board,
   BoardInvite,
   BoardMember,
   BoardRole,
+  PendingEmailInvite,
 } from '../types';
 
 /**
@@ -54,22 +63,6 @@ export function documentFromBoard(board: Board): {
   };
 }
 
-/** SHA-256 em hexadecimal — o banco guarda só o hash do token. */
-export async function hashToken(token: string): Promise<string> {
-  const data = new TextEncoder().encode(token);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-/** Token de convite longo e imprevisível, para ir no link. */
-export function newInviteToken(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 export interface CloudSnapshot {
   boards: Board[];
   versions: Record<string, number>;
@@ -98,7 +91,9 @@ export async function fetchCloudBoards(
   const rows = (boardsResult.data ?? []) as CloudBoardRow[];
   const roles: Record<string, BoardRole> = {};
   for (const member of membersResult.data ?? []) {
-    roles[member.board_id as string] = member.role as BoardRole;
+    if (typeof member.board_id === 'string' && isBoardRole(member.role)) {
+      roles[member.board_id] = member.role;
+    }
   }
 
   const versions: Record<string, number> = {};
@@ -141,7 +136,7 @@ export async function saveCloudBoard(
     .update({
       title: board.title,
       document: documentFromBoard(board),
-      version: expectedVersion + 1,
+      // A versão é incrementada somente pelo trigger no banco (0002).
     })
     .eq('id', board.id)
     .eq('version', expectedVersion)
@@ -174,104 +169,58 @@ export async function deleteCloudBoard(
   if (error) throw error;
 }
 
-/** Membros do quadro com nome/e-mail para os avatares. */
+/** Membros do quadro via RPC estreita, sem e-mail de colegas. */
 export async function fetchMembers(
   supabase: SupabaseClient,
   boardId: string,
 ): Promise<BoardMember[]> {
-  const { data: members, error } = await supabase
-    .from('board_members')
-    .select('user_id, role, joined_at')
-    .eq('board_id', boardId)
-    .order('joined_at', { ascending: true });
-  if (error) throw error;
-
-  const ids = (members ?? []).map((member) => member.user_id as string);
-  const profiles = new Map<string, { email: string | null; display_name: string | null; avatar_url: string | null }>();
-  if (ids.length > 0) {
-    const { data: profileRows, error: profileError } = await supabase
-      .from('profiles')
-      .select('id, email, display_name, avatar_url')
-      .in('id', ids);
-    if (profileError) throw profileError;
-    for (const profile of profileRows ?? []) {
-      profiles.set(profile.id as string, profile);
-    }
-  }
-
-  return (members ?? []).map((member) => {
-    const profile = profiles.get(member.user_id as string);
-    return {
-      userId: member.user_id as string,
-      role: member.role as BoardRole,
-      name: profile?.display_name ?? profile?.email ?? 'Pessoa convidada',
-      email: profile?.email ?? null,
-      avatarUrl: profile?.avatar_url ?? null,
-      joinedAt: member.joined_at as string,
-    };
+  const { data, error } = await supabase.rpc('list_board_members', {
+    p_board_id: boardId,
   });
+  if (error) throw error;
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => mapMemberRow(row))
+    .filter((member: BoardMember | null): member is BoardMember => member !== null);
 }
 
 export async function fetchInvites(
   supabase: SupabaseClient,
   boardId: string,
 ): Promise<BoardInvite[]> {
-  const { data, error } = await supabase
-    .from('board_invites')
-    .select('id, board_id, email, role, status, expires_at, created_at')
-    .eq('board_id', boardId)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
+  const { data, error } = await supabase.rpc('list_board_invites', {
+    p_board_id: boardId,
+  });
   if (error) throw error;
-  return (data ?? []).map((invite) => ({
-    id: invite.id as string,
-    boardId: invite.board_id as string,
-    email: (invite.email as string | null) ?? null,
-    role: invite.role as BoardInvite['role'],
-    status: invite.status as BoardInvite['status'],
-    expiresAt: invite.expires_at as string,
-    createdAt: invite.created_at as string,
-  }));
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => mapInviteRow(row))
+    .filter((invite: BoardInvite | null): invite is BoardInvite => invite !== null);
 }
 
 /**
- * Cria um convite e devolve o link completo.
- * O token só existe neste link; no banco fica apenas o hash dele.
+ * Cria convite via RPC. O token nasce no banco, volta uma única vez
+ * nesta resposta e só o hash fica gravado.
  */
 export async function createInvite(
   supabase: SupabaseClient,
   boardId: string,
-  createdBy: string,
   role: BoardInvite['role'],
   email: string | null,
 ): Promise<{ invite: BoardInvite; link: string }> {
-  const token = newInviteToken();
-  const tokenHash = await hashToken(token);
-  const { data, error } = await supabase
-    .from('board_invites')
-    .insert({
-      board_id: boardId,
-      email: email?.trim().toLowerCase() || null,
-      token_hash: tokenHash,
-      role,
-      created_by: createdBy,
-    })
-    .select('id, board_id, email, role, status, expires_at, created_at')
-    .single();
+  const { data, error } = await supabase.rpc('create_board_invite', {
+    p_board_id: boardId,
+    p_role: role,
+    p_email: email ? normalizeEmail(email) : null,
+  });
   if (error) throw error;
-
-  const link = `${window.location.origin}${window.location.pathname}?invite=${token}`;
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | Record<string, unknown>
+    | undefined;
+  const invite = row ? mapInviteRow(row) : null;
+  const token = typeof row?.token === 'string' ? row.token : '';
+  if (!invite || !token) throw new Error('Resposta inválida ao criar convite.');
   return {
-    link,
-    invite: {
-      id: data.id as string,
-      boardId: data.board_id as string,
-      email: (data.email as string | null) ?? null,
-      role: data.role as BoardInvite['role'],
-      status: data.status as BoardInvite['status'],
-      expiresAt: data.expires_at as string,
-      createdAt: data.created_at as string,
-    },
+    invite,
+    link: `${window.location.origin}${window.location.pathname}?invite=${token}`,
   };
 }
 
@@ -279,10 +228,9 @@ export async function revokeInvite(
   supabase: SupabaseClient,
   inviteId: string,
 ): Promise<void> {
-  const { error } = await supabase
-    .from('board_invites')
-    .update({ status: 'revoked' })
-    .eq('id', inviteId);
+  const { error } = await supabase.rpc('revoke_board_invite', {
+    p_invite_id: inviteId,
+  });
   if (error) throw error;
 }
 
@@ -290,13 +238,13 @@ export async function changeMemberRole(
   supabase: SupabaseClient,
   boardId: string,
   userId: string,
-  role: BoardRole,
+  role: Exclude<BoardRole, 'owner'>,
 ): Promise<void> {
-  const { error } = await supabase
-    .from('board_members')
-    .update({ role })
-    .eq('board_id', boardId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('change_board_member_role', {
+    p_board_id: boardId,
+    p_user_id: userId,
+    p_role: role,
+  });
   if (error) throw error;
 }
 
@@ -305,11 +253,18 @@ export async function removeMember(
   boardId: string,
   userId: string,
 ): Promise<void> {
-  const { error } = await supabase
-    .from('board_members')
-    .delete()
-    .eq('board_id', boardId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('remove_board_member', {
+    p_board_id: boardId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
+}
+
+export async function leaveBoard(
+  supabase: SupabaseClient,
+  boardId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('leave_board', { p_board_id: boardId });
   if (error) throw error;
 }
 
@@ -318,42 +273,32 @@ export async function fetchActivity(
   boardId: string,
   limit = 50,
 ): Promise<ActivityEntry[]> {
-  const { data, error } = await supabase
-    .from('activity_log')
-    .select('id, board_id, actor_id, actor_name, type, message, created_at')
-    .eq('board_id', boardId)
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  const { data, error } = await supabase.rpc('list_board_activity', {
+    p_board_id: boardId,
+    p_limit: limit,
+  });
   if (error) throw error;
-  return (data ?? []).map((entry) => ({
-    id: entry.id as string,
-    boardId: entry.board_id as string,
-    actorId: (entry.actor_id as string | null) ?? null,
-    actorName: entry.actor_name as string,
-    type: entry.type as string,
-    message: entry.message as string,
-    createdAt: entry.created_at as string,
-  }));
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => mapActivityRow(row))
+    .filter((entry: ActivityEntry | null): entry is ActivityEntry => entry !== null);
 }
 
 export async function logActivity(
   supabase: SupabaseClient,
   boardId: string,
-  actor: { id: string; name: string },
   type: string,
   message: string,
 ): Promise<void> {
-  const { error } = await supabase.from('activity_log').insert({
-    board_id: boardId,
-    actor_id: actor.id,
-    actor_name: actor.name,
-    type,
-    message,
+  const { error } = await supabase.rpc('log_activity', {
+    p_board_id: boardId,
+    p_type: type,
+    p_message: message,
+    p_metadata: {},
   });
   if (error) throw error;
 }
 
-/** Aceita convite por link (RPC segura no banco). Retorna o quadro. */
+/** Aceita convite por link somente após ação explícita na UI. */
 export async function acceptInvite(
   supabase: SupabaseClient,
   token: string,
@@ -362,14 +307,38 @@ export async function acceptInvite(
     p_token: token,
   });
   if (error) throw error;
-  return data as string;
+  if (typeof data !== 'string') throw new Error('Resposta inválida ao aceitar convite.');
+  return data;
 }
 
-/** Reivindica convites por e-mail da conta logada. */
-export async function claimEmailInvites(
+export async function listMyEmailInvites(
   supabase: SupabaseClient,
-): Promise<string[]> {
-  const { data, error } = await supabase.rpc('claim_email_invites');
+): Promise<PendingEmailInvite[]> {
+  const { data, error } = await supabase.rpc('list_my_email_invites');
   if (error) throw error;
-  return (data ?? []) as string[];
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => mapPendingEmailInviteRow(row))
+    .filter((invite: PendingEmailInvite | null): invite is PendingEmailInvite => invite !== null);
+}
+
+export async function acceptEmailInvite(
+  supabase: SupabaseClient,
+  inviteId: string,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('accept_email_invite', {
+    p_invite_id: inviteId,
+  });
+  if (error) throw error;
+  if (typeof data !== 'string') throw new Error('Resposta inválida ao aceitar convite.');
+  return data;
+}
+
+export async function declineEmailInvite(
+  supabase: SupabaseClient,
+  inviteId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('decline_email_invite', {
+    p_invite_id: inviteId,
+  });
+  if (error) throw error;
 }

@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   canDeleteBoard,
+  canDeleteCloudBoard,
   canEdit,
+  canEditCloud,
   canManageMembers,
   inviteIsUsable,
   isReadOnly,
+  isReadOnlyCloud,
   roleAfterInvite,
 } from './permissions.ts';
 
@@ -65,4 +68,13 @@ test('convite só é utilizável pendente e dentro do prazo', () => {
     inviteIsUsable({ status: 'accepted', expiresAt: '2026-12-27T12:00:00Z' }, now),
     false,
   );
+});
+
+
+test('na nuvem papel desconhecido nunca vira demo editável', () => {
+  assert.equal(canEditCloud(null), false);
+  assert.equal(canEditCloud(undefined), false);
+  assert.equal(isReadOnlyCloud(null), true);
+  assert.equal(canDeleteCloudBoard(null), false);
+  assert.equal(canEditCloud('editor'), true);
 });

@@ -26,7 +26,7 @@
     "prepreview": "npm run generate:icons",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "node --test src/lib/permissions.test.ts src/lib/calendar.test.ts src/lib/stats.test.ts src/lib/automations.test.ts src/lib/pomodoro.test.ts",
+    "test": "node --test src/lib/*.test.ts",
     "check:secrets": "node scripts/check-secrets.mjs",
     "lint": "npm run typecheck && npm run check:secrets"
   },

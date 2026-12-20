@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { boardFromTemplate, type BoardTemplate } from '../data/templates';
 import {
+  acceptEmailInvite as acceptEmailInviteDb,
   acceptInvite as acceptInviteRpc,
   boardFromRow,
   changeMemberRole as changeMemberRoleDb,
-  claimEmailInvites,
   createInvite as createInviteDb,
+  declineEmailInvite as declineEmailInviteDb,
   deleteCloudBoard,
   fetchActivity,
   fetchCloudBoard,
@@ -14,13 +15,24 @@ import {
   fetchInvites,
   fetchMembers,
   insertCloudBoard,
+  leaveBoard as leaveBoardDb,
+  listMyEmailInvites,
   logActivity,
   removeMember as removeMemberDb,
   revokeInvite as revokeInviteDb,
   saveCloudBoard,
   type CloudBoardRow,
 } from '../lib/cloud';
-import { canEdit } from '../lib/permissions';
+import {
+  collaborationError,
+  collaborationLoading,
+  collaborationReady,
+  friendlyCollaborationError,
+  isRetryableInviteError,
+  isValidEmail,
+  normalizeEmail,
+} from '../lib/collaboration';
+import { canEditCloud } from '../lib/permissions';
 import { getSupabase } from '../lib/supabase';
 import {
   newId,
@@ -31,7 +43,13 @@ import {
   type BoardInvite,
   type BoardMember,
   type BoardRole,
+  type CollaborationSection,
+  type CollaborationState,
   type LabelColor,
+  type LoadState,
+  type PendingEmailInvite,
+  type RealtimeState,
+  IDLE_COLLABORATION,
 } from '../types';
 import {
   addCardOp,
@@ -85,7 +103,9 @@ export function useCloudBoards(
   user: CloudUser | null,
   localBoards: Board[],
 ): BoardsStore & {
-  acceptInviteToken: (token: string) => Promise<string | null>;
+  acceptInviteToken: (
+    token: string,
+  ) => Promise<{ boardId: string | null; retryable: boolean; message: string }>;
   reload: () => Promise<void>;
 } {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -95,6 +115,13 @@ export function useCloudBoards(
   const [members, setMembers] = useState<Record<string, BoardMember[]>>({});
   const [invites, setInvites] = useState<Record<string, BoardInvite[]>>({});
   const [activity, setActivity] = useState<Record<string, ActivityEntry[]>>({});
+  const [collaborationStates, setCollaborationStates] = useState<
+    Record<string, CollaborationState>
+  >({});
+  const [realtimeState, setRealtimeState] = useState<RealtimeState>('idle');
+  const [emailInvites, setEmailInvites] = useState<PendingEmailInvite[]>([]);
+  const [emailInvitesState, setEmailInvitesState] = useState<LoadState>('idle');
+  const [emailInvitesError, setEmailInvitesError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<Record<string, PendingConflict>>({});
   const [migrationOffer, setMigrationOffer] = useState<{ count: number } | null>(
     null,
@@ -111,10 +138,13 @@ export function useCloudBoards(
   const localBoardsRef = useRef<Board[]>(localBoards);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const membersRef = useRef<Record<string, BoardMember[]>>({});
+  const invitesRef = useRef<Record<string, BoardInvite[]>>({});
+  const activityErrorToastAtRef = useRef(0);
   const conflictsRef = useRef<Record<string, PendingConflict>>({});
 
   boardsRef.current = boards;
   membersRef.current = members;
+  invitesRef.current = invites;
   conflictsRef.current = conflicts;
   rolesRef.current = roles;
   userRef.current = user;
@@ -126,22 +156,35 @@ export function useCloudBoards(
     toastTimerRef.current = setTimeout(() => setToast(null), 6000);
   }, []);
 
-  const actor = useCallback(() => {
-    const current = userRef.current;
-    return {
-      id: current?.id ?? '',
-      name: current?.name ?? current?.email ?? 'Você',
-    };
-  }, []);
-
   const recordActivity = useCallback(
     (boardId: string, type: string, message: string) => {
       const supabase = supabaseRef.current;
-      if (!supabase) return;
-      // Histórico é importante, mas nunca bloqueia a edição.
-      logActivity(supabase, boardId, actor(), type, message).catch(() => undefined);
+      if (!supabase) {
+        showToast('Não consegui registrar a atividade: conexão com a nuvem indisponível.');
+        return;
+      }
+      void logActivity(supabase, boardId, type, message).catch((error) => {
+        const now = Date.now();
+        if (now - activityErrorToastAtRef.current > 15000) {
+          activityErrorToastAtRef.current = now;
+          showToast(
+            friendlyCollaborationError(
+              error,
+              'A edição foi feita, mas não consegui registrar a atividade.',
+            ),
+          );
+        }
+        setCollaborationStates((current) => ({
+          ...current,
+          [boardId]: collaborationError(
+            current[boardId] ?? IDLE_COLLABORATION,
+            'activity',
+            'Não consegui registrar a última atividade. Toque em tentar novamente.',
+          ),
+        }));
+      });
     },
-    [actor],
+    [showToast],
   );
 
   const applyRemoteBoard = useCallback((board: Board, version: number) => {
@@ -231,25 +274,110 @@ export function useCloudBoards(
     return snapshot;
   }, []);
 
-  const loadCollaboration = useCallback((boardId: string) => {
-    const supabase = supabaseRef.current;
-    if (!supabase) return;
-    void (async () => {
-      try {
-        const [memberRows, activityRows] = await Promise.all([
-          fetchMembers(supabase, boardId),
-          fetchActivity(supabase, boardId),
-        ]);
-        setMembers((current) => ({ ...current, [boardId]: memberRows }));
-        setActivity((current) => ({ ...current, [boardId]: activityRows }));
-        if (rolesRef.current[boardId] === 'owner') {
-          const inviteRows = await fetchInvites(supabase, boardId);
-          setInvites((current) => ({ ...current, [boardId]: inviteRows }));
+  const setSectionState = useCallback(
+    (
+      boardId: string,
+      _section: CollaborationSection,
+      update: (state: CollaborationState) => CollaborationState,
+    ) => {
+      setCollaborationStates((current) => ({
+        ...current,
+        [boardId]: update(current[boardId] ?? IDLE_COLLABORATION),
+      }));
+    },
+    [],
+  );
+
+  const loadCollaboration = useCallback(
+    (boardId: string) => {
+      const supabase = supabaseRef.current;
+      const sections: CollaborationSection[] =
+        rolesRef.current[boardId] === 'owner'
+          ? ['members', 'invites', 'activity']
+          : ['members', 'activity'];
+      if (!supabase) {
+        for (const section of sections) {
+          setSectionState(boardId, section, (state) =>
+            collaborationError(
+              state,
+              section,
+              'Conexão com a nuvem indisponível. Toque em tentar novamente.',
+            ),
+          );
         }
-      } catch {
-        // Sem colaboração carregada, o quadro continua utilizável.
+        return;
       }
-    })();
+
+      const loadSection = async (section: CollaborationSection) => {
+        setSectionState(boardId, section, (state) =>
+          collaborationLoading(state, section),
+        );
+        try {
+          if (section === 'members') {
+            const rows = await fetchMembers(supabase, boardId);
+            setMembers((current) => ({ ...current, [boardId]: rows }));
+          } else if (section === 'invites') {
+            const rows = await fetchInvites(supabase, boardId);
+            setInvites((current) => ({ ...current, [boardId]: rows }));
+          } else {
+            const rows = await fetchActivity(supabase, boardId);
+            setActivity((current) => ({ ...current, [boardId]: rows }));
+          }
+          setSectionState(boardId, section, (state) =>
+            collaborationReady(state, section),
+          );
+        } catch (error) {
+          setSectionState(boardId, section, (state) =>
+            collaborationError(
+              state,
+              section,
+              friendlyCollaborationError(
+                error,
+                section === 'members'
+                  ? 'Não consegui carregar quem participa.'
+                  : section === 'invites'
+                    ? 'Não consegui carregar os convites pendentes.'
+                    : 'Não consegui carregar as atividades.',
+              ),
+            ),
+          );
+        }
+      };
+
+      // Cada seção resolve sozinha: uma falha não esconde as outras.
+      for (const section of sections) void loadSection(section);
+      if (rolesRef.current[boardId] !== 'owner') {
+        setSectionState(boardId, 'invites', (state) =>
+          collaborationReady(state, 'invites'),
+        );
+      }
+    },
+    [setSectionState],
+  );
+
+  const refreshEmailInvites = useCallback(() => {
+    const supabase = supabaseRef.current;
+    if (!supabase || !userRef.current) {
+      setEmailInvitesState('error');
+      setEmailInvitesError('Conexão com a nuvem indisponível.');
+      return;
+    }
+    setEmailInvitesState('loading');
+    setEmailInvitesError(null);
+    void listMyEmailInvites(supabase)
+      .then((rows) => {
+        setEmailInvites(rows);
+        setEmailInvitesState('ready');
+      })
+      .catch((error) => {
+        setEmailInvitesState('error');
+        setEmailInvitesError(
+          friendlyCollaborationError(
+            error,
+            'Não consegui verificar convites para o seu e-mail.',
+          ),
+        );
+      });
   }, []);
 
   // Entrada na conta: carrega quadros, reivindica convites por e-mail,
@@ -261,6 +389,11 @@ export function useCloudBoards(
       setMembers({});
       setInvites({});
       setActivity({});
+      setCollaborationStates({});
+      setRealtimeState('idle');
+      setEmailInvites([]);
+      setEmailInvitesState('idle');
+      setEmailInvitesError(null);
       setConflicts({});
       setMigrationOffer(null);
       versionsRef.current = {};
@@ -281,20 +414,12 @@ export function useCloudBoards(
       supabaseRef.current = supabase;
 
       try {
-        const claimed = await claimEmailInvites(supabase).catch(() => []);
         const snapshot = await fetchCloudBoards(supabase, user.id);
         if (cancelled) return;
         versionsRef.current = { ...snapshot.versions };
         setBoards(snapshot.boards);
         setRoles(snapshot.roles);
-
-        if (claimed.length > 0) {
-          showToast(
-            claimed.length === 1
-              ? 'Você entrou em um quadro compartilhado com você.'
-              : `Você entrou em ${claimed.length} quadros compartilhados com você.`,
-          );
-        }
+        refreshEmailInvites();
 
         const dismissed =
           localStorage.getItem(MIGRATION_DISMISSED_KEY + user.id) === '1';
@@ -317,6 +442,7 @@ export function useCloudBoards(
 
       if (cancelled) return;
 
+      setRealtimeState('connecting');
       channel = supabase
         .channel(`flowboard-${user.id}`)
         .on(
@@ -347,7 +473,7 @@ export function useCloudBoards(
             applyRemoteBoard(remote, row.version);
             if (knownVersion === undefined) {
               // Quadro novo compartilhado comigo: busca meu papel.
-              void reload().catch(() => undefined);
+              void reload().catch(() => showToast('Não consegui atualizar os quadros em tempo real.'));
             }
           },
         )
@@ -355,7 +481,7 @@ export function useCloudBoards(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'board_members' },
           () => {
-            void reload().catch(() => undefined);
+            void reload().catch(() => showToast('Não consegui atualizar os quadros em tempo real.'));
             for (const boardId of Object.keys(membersRef.current)) {
               loadCollaboration(boardId);
             }
@@ -366,7 +492,7 @@ export function useCloudBoards(
           { event: 'INSERT', schema: 'public', table: 'activity_log' },
           (payload) => {
             const row = payload.new as {
-              id: string;
+              id: string | number;
               board_id: string;
               actor_id: string | null;
               actor_name: string;
@@ -376,12 +502,12 @@ export function useCloudBoards(
             };
             setActivity((current) => {
               const list = current[row.board_id];
-              if (!list || list.some((entry) => entry.id === row.id)) return current;
+              if (!list || list.some((entry) => entry.id === String(row.id))) return current;
               return {
                 ...current,
                 [row.board_id]: [
                   {
-                    id: row.id,
+                    id: String(row.id),
                     boardId: row.board_id,
                     actorId: row.actor_id,
                     actorName: row.actor_name,
@@ -405,7 +531,14 @@ export function useCloudBoards(
             if (boardId) loadCollaboration(boardId);
           },
         )
-        .subscribe();
+        .subscribe((status) => {
+          if (cancelled) return;
+          if (status === 'SUBSCRIBED') setRealtimeState('subscribed');
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setRealtimeState('error');
+          } else if (status === 'CLOSED') setRealtimeState('closed');
+          else setRealtimeState('connecting');
+        });
     })();
 
     return () => {
@@ -426,7 +559,7 @@ export function useCloudBoards(
         | { type: string; message: string }
         | { type: string; message: string }[],
     ) => {
-      if (!canEdit(rolesRef.current[boardId] ?? null)) return;
+      if (!canEditCloud(rolesRef.current[boardId])) return;
       setBoards((current) =>
         current.map((board) =>
           board.id === boardId
@@ -482,7 +615,7 @@ export function useCloudBoards(
       if (supabase) {
         deleteCloudBoard(supabase, boardId).catch(() => {
           showToast('Não consegui excluir o quadro na nuvem. Tente de novo.');
-          void reload().catch(() => undefined);
+          void reload().catch(() => showToast('Não consegui atualizar os quadros em tempo real.'));
         });
       }
     },
@@ -560,51 +693,158 @@ export function useCloudBoards(
     ): Promise<string | null> => {
       const supabase = supabaseRef.current;
       const current = userRef.current;
-      if (!supabase || !current) return null;
+      const cleanEmail = email ? normalizeEmail(email) : null;
+      if (!supabase || !current) {
+        showToast('Conexão com a nuvem indisponível. Tente novamente.');
+        return null;
+      }
+      if (cleanEmail && !isValidEmail(cleanEmail)) {
+        showToast('Confira o e-mail convidado e tente novamente.');
+        return null;
+      }
       try {
         const { invite: created, link } = await createInviteDb(
           supabase,
           boardId,
-          current.id,
           role,
-          email,
+          cleanEmail,
         );
         setInvites((currentInvites) => ({
           ...currentInvites,
-          [boardId]: [created, ...(currentInvites[boardId] ?? [])],
+          [boardId]: [
+            created,
+            ...(currentInvites[boardId] ?? []).filter((item) => item.id !== created.id),
+          ],
         }));
-        recordActivity(
-          boardId,
-          'invite_created',
-          email
-            ? `convidou ${email} como ${role === 'editor' ? 'editor' : 'leitor'}`
-            : 'criou um link de convite',
+        setSectionState(boardId, 'invites', (state) =>
+          collaborationReady(state, 'invites'),
         );
         return link;
-      } catch {
-        showToast('Não consegui criar o convite. Verifique a conexão e tente de novo.');
+      } catch (error) {
+        showToast(
+          friendlyCollaborationError(
+            error,
+            'Não consegui criar o convite. Verifique a conexão e tente de novo.',
+          ),
+        );
+        loadCollaboration(boardId);
         return null;
       }
     },
-    [recordActivity, showToast],
+    [loadCollaboration, setSectionState, showToast],
   );
 
   const acceptInviteToken = useCallback(
-    async (token: string): Promise<string | null> => {
+    async (token: string) => {
       const supabase = supabaseRef.current ?? (await getSupabase());
-      if (!supabase) return null;
+      if (!supabase) {
+        return {
+          boardId: null,
+          retryable: true,
+          message: 'Conexão com a nuvem indisponível. Tente novamente.',
+        };
+      }
       supabaseRef.current = supabase;
       try {
         const boardId = await acceptInviteRpc(supabase, token);
-        await reload();
+        try {
+          await reload();
+        } catch {
+          showToast('Convite aceito, mas não consegui recarregar os quadros agora.');
+        }
         showToast('Convite aceito. Bem-vindo ao quadro!');
-        return boardId;
-      } catch {
-        showToast('Este convite é inválido, foi revogado ou expirou.');
-        return null;
+        return { boardId, retryable: false, message: 'Convite aceito.' };
+      } catch (error) {
+        const message = friendlyCollaborationError(
+          error,
+          'Não consegui aceitar o convite agora. Tente novamente.',
+        );
+        showToast(message);
+        return { boardId: null, retryable: isRetryableInviteError(error), message };
       }
     },
     [reload, showToast],
+  );
+
+  const acceptEmailInvite = useCallback(
+    async (inviteId: string): Promise<string | null> => {
+      const supabase = supabaseRef.current;
+      if (!supabase) {
+        showToast('Conexão com a nuvem indisponível. Tente novamente.');
+        return null;
+      }
+      try {
+        const boardId = await acceptEmailInviteDb(supabase, inviteId);
+        setEmailInvites((current) => current.filter((item) => item.id !== inviteId));
+        try {
+          await reload();
+        } catch {
+          showToast('Convite aceito, mas não consegui recarregar os quadros agora.');
+        }
+        showToast('Convite aceito. Bem-vindo ao quadro!');
+        return boardId;
+      } catch (error) {
+        showToast(
+          friendlyCollaborationError(error, 'Não consegui aceitar o convite agora.'),
+        );
+        refreshEmailInvites();
+        return null;
+      }
+    },
+    [refreshEmailInvites, reload, showToast],
+  );
+
+  const declineEmailInvite = useCallback(
+    async (inviteId: string): Promise<boolean> => {
+      const supabase = supabaseRef.current;
+      if (!supabase) {
+        showToast('Conexão com a nuvem indisponível. Tente novamente.');
+        return false;
+      }
+      const previous = emailInvites;
+      setEmailInvites((current) => current.filter((item) => item.id !== inviteId));
+      try {
+        await declineEmailInviteDb(supabase, inviteId);
+        showToast('Convite recusado.');
+        return true;
+      } catch (error) {
+        setEmailInvites(previous);
+        showToast(
+          friendlyCollaborationError(error, 'Não consegui recusar o convite agora.'),
+        );
+        refreshEmailInvites();
+        return false;
+      }
+    },
+    [emailInvites, refreshEmailInvites, showToast],
+  );
+
+  const leaveBoard = useCallback(
+    async (boardId: string): Promise<boolean> => {
+      const supabase = supabaseRef.current;
+      if (!supabase) {
+        showToast('Conexão com a nuvem indisponível. Tente novamente.');
+        return false;
+      }
+      try {
+        await leaveBoardDb(supabase, boardId);
+        setBoards((current) => current.filter((board) => board.id !== boardId));
+        setRoles((current) => {
+          const next = { ...current };
+          delete next[boardId];
+          return next;
+        });
+        showToast('Você saiu do quadro.');
+        return true;
+      } catch (error) {
+        showToast(
+          friendlyCollaborationError(error, 'Não consegui sair do quadro agora.'),
+        );
+        loadCollaboration(boardId);
+        return false;
+      }
+    },
+    [loadCollaboration, showToast],
   );
 
   return {
@@ -735,23 +975,48 @@ export function useCloudBoards(
     membersFor: (boardId) => members[boardId] ?? [],
     invitesFor: (boardId) => invites[boardId] ?? [],
     activityFor: (boardId) => activity[boardId] ?? [],
+    collaborationStateFor: (boardId) =>
+      collaborationStates[boardId] ?? IDLE_COLLABORATION,
+    realtimeState,
+    emailInvites,
+    emailInvitesState,
+    emailInvitesError,
+    refreshEmailInvites,
+    acceptEmailInvite,
+    declineEmailInvite,
+    leaveBoard,
     loadCollaboration,
     invite,
     revokeInvite: (boardId, inviteId) => {
       const supabase = supabaseRef.current;
+      const previous = invitesRef.current[boardId] ?? [];
       setInvites((current) => ({
         ...current,
         [boardId]: (current[boardId] ?? []).filter((item) => item.id !== inviteId),
       }));
-      if (supabase) {
-        revokeInviteDb(supabase, inviteId).catch(() => {
-          showToast('Não consegui revogar o convite. Tente de novo.');
+      if (!supabase) {
+        setInvites((current) => ({ ...current, [boardId]: previous }));
+        showToast('Conexão com a nuvem indisponível. O convite não foi revogado.');
+        return;
+      }
+      revokeInviteDb(supabase, inviteId)
+        .then(() => showToast('Convite revogado.'))
+        .catch((error) => {
+          setInvites((current) => ({ ...current, [boardId]: previous }));
+          showToast(
+            friendlyCollaborationError(error, 'Não consegui revogar o convite. Tente de novo.'),
+          );
           loadCollaboration(boardId);
         });
-      }
     },
     changeMemberRole: (boardId, userId, role) => {
       const supabase = supabaseRef.current;
+      if (role === 'owner') {
+        showToast('Transferência de dono ainda não está disponível.');
+        return;
+      }
+      const previousMembers = membersRef.current[boardId] ?? [];
+      const previousRole = rolesRef.current[boardId];
       setMembers((current) => ({
         ...current,
         [boardId]: (current[boardId] ?? []).map((member) =>
@@ -761,27 +1026,50 @@ export function useCloudBoards(
       if (userId === userRef.current?.id) {
         setRoles((current) => ({ ...current, [boardId]: role }));
       }
-      if (supabase) {
-        changeMemberRoleDb(supabase, boardId, userId, role).catch(() => {
-          showToast('Não consegui mudar o papel. Tente de novo.');
+      if (!supabase) {
+        setMembers((current) => ({ ...current, [boardId]: previousMembers }));
+        if (userId === userRef.current?.id && previousRole) {
+          setRoles((current) => ({ ...current, [boardId]: previousRole }));
+        }
+        showToast('Conexão com a nuvem indisponível. O papel não foi alterado.');
+        return;
+      }
+      changeMemberRoleDb(supabase, boardId, userId, role)
+        .then(() => showToast('Papel atualizado.'))
+        .catch((error) => {
+          setMembers((current) => ({ ...current, [boardId]: previousMembers }));
+          if (userId === userRef.current?.id && previousRole) {
+            setRoles((current) => ({ ...current, [boardId]: previousRole }));
+          }
+          showToast(
+            friendlyCollaborationError(error, 'Não consegui mudar o papel. Tente de novo.'),
+          );
           loadCollaboration(boardId);
         });
-      }
     },
     removeMember: (boardId, userId) => {
       const supabase = supabaseRef.current;
+      const previous = membersRef.current[boardId] ?? [];
       setMembers((current) => ({
         ...current,
         [boardId]: (current[boardId] ?? []).filter(
           (member) => member.userId !== userId,
         ),
       }));
-      if (supabase) {
-        removeMemberDb(supabase, boardId, userId).catch(() => {
-          showToast('Não consegui remover a pessoa. Tente de novo.');
+      if (!supabase) {
+        setMembers((current) => ({ ...current, [boardId]: previous }));
+        showToast('Conexão com a nuvem indisponível. A pessoa não foi removida.');
+        return;
+      }
+      removeMemberDb(supabase, boardId, userId)
+        .then(() => showToast('Pessoa removida do quadro.'))
+        .catch((error) => {
+          setMembers((current) => ({ ...current, [boardId]: previous }));
+          showToast(
+            friendlyCollaborationError(error, 'Não consegui remover a pessoa. Tente de novo.'),
+          );
           loadCollaboration(boardId);
         });
-      }
     },
     conflictFor: (boardId) => Boolean(conflicts[boardId]),
     resolveConflict,

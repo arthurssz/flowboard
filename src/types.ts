@@ -132,7 +132,8 @@ export interface BoardMember {
   userId: string;
   role: BoardRole;
   name: string;
-  email: string | null;
+  /** E-mail de colegas nunca é exposto pela RPC de membros. */
+  email?: string | null;
   avatarUrl: string | null;
   joinedAt: string;
 }
@@ -143,7 +144,7 @@ export interface BoardInvite {
   boardId: string;
   email: string | null;
   role: Exclude<BoardRole, 'owner'>;
-  status: 'pending' | 'accepted' | 'revoked';
+  status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'declined';
   expiresAt: string;
   createdAt: string;
 }
@@ -205,3 +206,31 @@ export function emptyCard(title: string): Card {
     completedAt: null,
   };
 }
+
+
+/** Convite por e-mail aguardando aceite explícito da pessoa convidada. */
+export interface PendingEmailInvite {
+  id: string;
+  boardId: string;
+  boardTitle: string;
+  role: Exclude<BoardRole, 'owner'>;
+  invitedByName: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+export type CollaborationSection = 'members' | 'invites' | 'activity';
+export interface CollaborationState {
+  members: LoadState;
+  invites: LoadState;
+  activity: LoadState;
+  errors: Partial<Record<CollaborationSection, string>>;
+}
+export const IDLE_COLLABORATION: CollaborationState = {
+  members: 'idle',
+  invites: 'idle',
+  activity: 'idle',
+  errors: {},
+};
+export type RealtimeState = 'idle' | 'connecting' | 'subscribed' | 'error' | 'closed';

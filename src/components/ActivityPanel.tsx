@@ -21,6 +21,7 @@ const DOT_COLORS: Record<string, string> = {
 /** Histórico de atividades do quadro (Etapa 3, tela aprovada). */
 export function ActivityPanel({ board, store, onClose }: ActivityPanelProps) {
   const entries = store.activityFor(board.id);
+  const collaboration = store.collaborationStateFor(board.id);
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={`Atividades de ${board.title}`}>
@@ -30,7 +31,9 @@ export function ActivityPanel({ board, store, onClose }: ActivityPanelProps) {
             <h2 className="sheet-title">Atividades</h2>
             <p className="share-subtitle">{board.title}</p>
           </div>
-          <span className="live-badge">● Tempo real</span>
+          {store.realtimeState === 'subscribed' && (
+            <span className="live-badge">● Tempo real</span>
+          )}
           <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" fill="none" strokeWidth="2" strokeLinecap="round" />
@@ -38,7 +41,18 @@ export function ActivityPanel({ board, store, onClose }: ActivityPanelProps) {
           </button>
         </header>
 
-        {entries.length === 0 ? (
+        {collaboration.activity === 'loading' ? (
+          <div className="empty-state" role="status">
+            <p>Carregando atividades…</p>
+          </div>
+        ) : collaboration.activity === 'error' ? (
+          <div className="collab-error" role="alert">
+            <p>{collaboration.errors.activity}</p>
+            <button type="button" className="btn btn-outline btn-small" onClick={() => store.loadCollaboration(board.id)}>
+              Tentar novamente
+            </button>
+          </div>
+        ) : entries.length === 0 ? (
           <div className="empty-state">
             <p>Nenhuma atividade registrada ainda neste quadro.</p>
           </div>

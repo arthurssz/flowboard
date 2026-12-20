@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { boardDueAlerts, dueInfo } from '../lib/dates';
-import { isReadOnly } from '../lib/permissions';
+import { isReadOnly, isReadOnlyCloud } from '../lib/permissions';
 import type { BoardsStore } from '../store/useBoards';
 import {
   LABEL_COLORS,
@@ -85,7 +85,7 @@ export function BoardScreen({ board, store, currentUser, focusHistory, initialCa
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const role = store.roleFor(board.id);
-  const readOnly = isReadOnly(role);
+  const readOnly = store.cloud ? isReadOnlyCloud(role) : isReadOnly(role);
   const members = store.membersFor(board.id);
   const hasConflict = store.conflictFor(board.id);
 
