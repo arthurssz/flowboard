@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t d" lang="pt-BR" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+<title id="t">Compartilhamento e papéis do FlowBoard</title>
+<desc id="d">Ilustração do compartilhamento de um quadro com papéis de dono, editor e leitor, convite com aceite explícito e histórico de atividades. Pessoas fictícias, sem e-mails ou dados pessoais.</desc>
+<rect width="640" height="400" rx="24" fill="#f8f7fc"/>
+<rect width="640" height="64" fill="#6d28d9"/>
+<text x="32" y="40" font-size="21" font-weight="800" fill="#fff">Compartilhar quadro</text>
+<rect x="24" y="84" width="368" height="292" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="44" y="116" font-size="15" font-weight="800" fill="#17122b">Membros</text>
+<text x="372" y="116" font-size="12" fill="#6a6282" text-anchor="end">sem e-mail exposto</text>
+<g>
+<circle cx="68" cy="152" r="20" fill="#6d28d9"/><text x="68" y="158" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">D</text>
+<text x="100" y="148" font-size="14" font-weight="700" fill="#17122b">Pessoa dona</text>
+<text x="100" y="168" font-size="12" fill="#5f5878">Gerencia membros e convites</text>
+<rect x="300" y="136" width="72" height="28" rx="14" fill="#f1eafd"/><text x="336" y="155" font-size="12" font-weight="800" fill="#4c1d95" text-anchor="middle">Dono</text>
+<circle cx="68" cy="216" r="20" fill="#0f766e"/><text x="68" y="222" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">E</text>
+<text x="100" y="212" font-size="14" font-weight="700" fill="#17122b">Pessoa editora</text>
+<text x="100" y="232" font-size="12" fill="#5f5878">Cria, comenta e move cartões</text>
+<rect x="300" y="200" width="72" height="28" rx="14" fill="#e6f4f1"/><text x="336" y="219" font-size="12" font-weight="800" fill="#0f766e" text-anchor="middle">Editor</text>
+<circle cx="68" cy="280" r="20" fill="#c9bdf0"/><text x="68" y="286" font-size="14" font-weight="800" fill="#4c1d95" text-anchor="middle">L</text>
+<text x="100" y="276" font-size="14" font-weight="700" fill="#17122b">Pessoa leitora</text>
+<text x="100" y="296" font-size="12" fill="#5f5878">Somente leitura</text>
+<rect x="300" y="264" width="72" height="28" rx="14" fill="#efecf8"/><text x="336" y="283" font-size="12" font-weight="800" fill="#5f5878" text-anchor="middle">Leitor</text>
+</g>
+<rect x="44" y="322" width="328" height="38" rx="19" fill="#6d28d9"/>
+<text x="208" y="346" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">Convidar com aceite explícito</text>
+<!-- atividades -->
+<rect x="412" y="84" width="204" height="292" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="432" y="116" font-size="15" font-weight="800" fill="#17122b">Atividades</text>
+<g font-size="12" fill="#5f5878">
+<circle cx="444" cy="146" r="5" fill="#6d28d9"/><text x="460" y="150">Cartão criado</text>
+<circle cx="444" cy="190" r="5" fill="#0f766e"/><text x="460" y="194">Comentário novo</text>
+<circle cx="444" cy="234" r="5" fill="#c9bdf0"/><text x="460" y="238">Cartão movido</text>
+<circle cx="444" cy="278" r="5" fill="#6d28d9"/><text x="460" y="282">Papel alterado</text>
+</g>
+<path d="M444 156v24M444 200v24M444 244v24" stroke="#e7e3f5" stroke-width="2"/>
+<rect x="428" y="308" width="172" height="48" rx="12" fill="#f1eafd"/>
+<text x="514" y="337" font-size="12" font-weight="700" fill="#4c1d95" text-anchor="middle">Tempo real · RLS no banco</text>
+</svg>

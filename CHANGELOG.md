@@ -8,10 +8,29 @@ dentro do escopo de portfólio do projeto.
 ## [Não lançado] — 0.5.0 em preparação
 
 > Estado desta seção em 20/12/2026: versão 0.5.0 publicada/verificada e
-> colaboração principal e casos de borda provados com duas contas reais/API-RLS; sem aceite
-> final de Souza e ainda não aberta ao público.
+> colaboração principal e casos de borda provados com duas contas reais/API-RLS.
+> **Etapa aceita por Souza em 20/12/2026** como portfólio fechado e utilizável
+> por ele, **sem abertura ao público**. O polimento de vitrine abaixo
+> (README/assets) foi feito localmente e ainda não foi publicado.
+
+### Aceite
+
+- Souza aceitou a etapa em 20/12/2026 no escopo de portfólio fechado/uso
+  pessoal. Aceite não significa abertura pública: Google continua em
+  Testing e as pendências de abertura abaixo seguem abertas, sem prazo.
 
 ### Adicionado
+
+- Vitrine do README em PT/EN: hero com demo
+  (https://flowboard-souza.pages.dev/) e contato
+  flowboard.contato@gmail.com, funcionalidades, arquitetura, decisões/
+  trade-offs, segurança/LGPD, qualidade (112 testes, E2E leve com 56
+  verificações), como rodar e pendências públicas honestas. Nenhuma métrica
+  de usuários inventada.
+- Ilustrações leves e acessíveis em `docs/assets/` (`kanban.svg`,
+  `calendario.svg`, `foco.svg`, `compartilhar.svg`), desenhadas a partir do
+  visual roxo real do app, com dados fictícios e sem dados pessoais,
+  referenciadas no README com texto alternativo.
 
 - E2E leve do modo demo (`npm run test:e2e`) sem Playwright/navegador:
   servidor local do build, shell/manifest/service worker/páginas públicas e
@@ -63,10 +82,14 @@ dentro do escopo de portfólio do projeto.
   só o quadro **Teste**. Suíte: 112/112 testes.
 - Canal público de privacidade/LGPD, segurança e suporte definido:
   flowboard.contato@gmail.com, monitorado pelo responsável do projeto.
-- Continuam pendentes conflito simultâneo na UI, exclusão de conta real
-  descartável, primeiro backup real e restore real em alvo descartável,
-  `npm audit` (403), PWA instalado/offline, TalkBack/fonte grande, Google
-  Testing e aceite de Souza; não abrir ao público ainda.
+- Pendências apenas para uma futura abertura pública (a etapa aceita é
+  portfólio fechado): backup real adiado por decisão do projeto (rotina
+  preparada/testada sinteticamente; primeiro backup real e restore real em
+  alvo descartável por fazer), Google ainda em Testing, PWA
+  instalado/offline e TalkBack/fonte grande reais por provar, `npm audit`
+  retornando 403 neste ambiente, revisão legal/papéis e exercício de
+  incidentes, conflito simultâneo na UI e exclusão de conta real
+  descartável. Não abrir ao público antes disso.
 
 ## [0.4.0] — Etapas 1–4 e Etapa 5 parcial
 

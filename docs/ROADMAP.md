@@ -89,13 +89,36 @@ implementação.
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção e migration `0004` testada/autorizada/aplicada com contagens preservadas, desfazer exclusão de cartão/lista por 10s; agendamento diário via `pg_cron` ativo
 - [x] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal público flowboard.contato@gmail.com para privacidade/LGPD, segurança e suporte, monitorado pelo responsável do projeto
 - [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting (-25,2% no JS inicial), aviso de atualização/offline, importação de backup como cópias, “mover cartão para…” e desfazer exclusão publicados e provados em regressões reais de uma conta; versão 0.5.0 publicada/verificada adiciona E2E leve do demo, auditoria estática de acessibilidade e links/docs verificados. Rotina gratuita de backup/restauração preparada localmente (`pg_dump` custom criptografável, manifesto/checksum, restore só em alvo descartável, workflow opcional e runbook) e testada com fixture sintética, sem backup real/workflow habilitado. Falta provar instalação/offline/importação no aparelho, TalkBack/fonte grande reais, responsável jurídico formal, primeiro backup real + restore real descartável, `npm audit`, exercício de incidentes e conflito simultâneo na UI
-- [ ] Só abrir para outras pessoas depois das pendências operacionais/jurídicas, Google fora de Testing e aceite de Souza
+- [ ] Só abrir para outras pessoas depois das pendências
+      operacionais/jurídicas e do Google fora de Testing (o aceite da etapa
+      como portfólio fechado já ocorreu; abertura pública é decisão futura)
 
-## Versão 0.5.0 — acabamento de portfólio ✅ publicada e verificada
+## Versão 0.5.0 — acabamento de portfólio ✅ publicada, verificada e aceita
 - [x] E2E leve do demo sem dependência pesada (`npm run test:e2e`)
 - [x] Auditoria estática de acessibilidade com testes de contraste/headings/
       alvos/foco/zoom/reflow
 - [x] README com arquitetura, decisões, segurança, limitações e como testar;
       CHANGELOG criado; links internos/docs verificados por script
 - [x] Publicar a 0.5.0 e regressão real principal
-- [ ] Aceite final de Souza
+- [x] **Aceite de Souza em 20/12/2026**: etapa aceita como portfólio fechado
+      e utilizável por ele, sem abertura ao público
+- [x] Polimento local de vitrine (20/12/2026, ainda não publicado): README
+      PT/EN com hero, demo, contato flowboard.contato@gmail.com,
+      funcionalidades, arquitetura/decisões, segurança/LGPD, qualidade
+      (112 testes, E2E com 56 verificações) e pendências honestas;
+      ilustrações SVG acessíveis em `docs/assets/` (Kanban, calendário,
+      foco, compartilhar) a partir do visual roxo real, sem dados pessoais
+
+## Depois do aceite — só se um dia abrir ao público
+- [ ] Backup real (adiado por decisão do projeto): primeiro backup real +
+      restore real em alvo descartável; rotina já preparada e testada
+      sinteticamente
+- [ ] Google OAuth fora de Testing
+- [ ] PWA instalado/offline/atualização e TalkBack/fonte grande provados no
+      Android real
+- [ ] Auditoria de dependências (`npm audit` retornou 403 neste ambiente em
+      20/12/2026)
+- [ ] Revisão legal: papéis formais, textos e exercício do plano de
+      incidentes
+- [ ] Conflito simultâneo de edição na UI e exclusão de conta real
+      descartável de ponta a ponta

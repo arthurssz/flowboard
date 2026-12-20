@@ -1,14 +1,39 @@
-# FlowBoard
+<p align="center">
+  <img src="docs/assets/kanban.svg" alt="Ilustração do quadro Kanban do FlowBoard: listas A fazer, Fazendo e Feito com cartões, etiquetas, prazos e progresso de checklist, no visual roxo do app. Dados fictícios." width="720">
+</p>
 
-> Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
-> Collaborative Kanban board — organize projects, tasks and teams in one place.
+<h1 align="center">FlowBoard</h1>
 
-**Versão:** `0.5.0` publicada e verificada · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟢 colaboração provada em 20/12/2026 com duas contas reais e matriz API/RLS direta simulada com claims reais · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação e rotina de backup do banco preparada localmente, desfazer exclusões e acessibilidade; casos de borda de colaboração provados; canal público flowboard.contato@gmail.com; aceite final continua pendente  
-**Version:** `0.5.0` published and verified · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟢 collaboration proven on 2026-12-20 with two real accounts and a direct API/RLS matrix simulated with real claims · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, locally prepared database-backup routine, undo delete and accessibility; collaboration edge cases proven; public contact flowboard.contato@gmail.com; final acceptance remains pending
+<p align="center">
+  <strong>Quadro Kanban colaborativo, mobile-first — organize projetos, tarefas e equipes em um só lugar.</strong><br>
+  <em>Collaborative, mobile-first Kanban board — organize projects, tasks and teams in one place.</em>
+</p>
 
-**Demo:** https://flowboard-souza.pages.dev/  
-O login Google está em modo de teste controlado; o modo demo é aberto.
-Google sign-in is in controlled testing mode; demo mode is open.
+<p align="center">
+  <a href="https://flowboard-souza.pages.dev/"><strong>▶ Abrir a demo · Open the demo</strong></a>
+  &nbsp;·&nbsp;
+  <a href="mailto:flowboard.contato@gmail.com">flowboard.contato@gmail.com</a>
+  &nbsp;·&nbsp;
+  <a href="docs/ROADMAP.md">Roadmap</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+| | |
+| --- | --- |
+| **Demo** | https://flowboard-souza.pages.dev/ — modo demo aberto, sem conta. O login Google está em modo de teste controlado (Testing). |
+| **Contato · Contact** | [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com) — privacidade/LGPD, segurança e suporte / privacy, security and support |
+| **Versão · Version** | `0.5.0` publicada e verificada / published and verified |
+| **Estado · Status** | ✅ **Etapa aceita por Souza em 20/12/2026** como portfólio fechado e utilizável por ele — **sem abertura ao público**. Colaboração provada com duas contas reais e matriz API/RLS; pendências de abertura pública listadas com honestidade abaixo. / ✅ **Stage accepted by Souza on 2026-12-20** as a closed portfolio piece usable by him — **not opened to the public**. Collaboration proven with two real accounts and an API/RLS matrix; public-opening gaps are listed honestly below. |
+| **Stack** | React + TypeScript + Vite · Supabase (Auth, Postgres/RLS, realtime) · PWA · Cloudflare Pages |
+| **Qualidade · Quality** | 112 testes automatizados · E2E leve do demo com 56 verificações · CI no GitHub Actions / 112 automated tests · lightweight demo E2E with 56 checks · GitHub Actions CI |
+
+> As imagens deste README são ilustrações vetoriais leves (`docs/assets/*.svg`)
+> desenhadas a partir do visual roxo real do app, com dados fictícios — não são
+> capturas de tela e não contêm dados pessoais.
+> The images in this README are lightweight vector illustrations drawn from the
+> app's real violet design, with fictional data — they are not screenshots and
+> contain no personal data.
 
 ## Sobre o projeto · About
 
@@ -22,6 +47,44 @@ FlowBoard is a Kanban-style task management web app, built as a portfolio
 project and developed 100% from an Android phone, using only free tools. The
 design is modern and UX-focused: light theme, solid violet as the primary
 color, and thumb-first navigation.
+
+## Funcionalidades · Features
+
+- **Kanban completo** — listas personalizáveis, cartões arrastáveis com mouse,
+  toque e teclado, alternativa acessível “mover cartão para…”, modelos prontos
+  (pessoal, estudos, trabalho, em branco) e desfazer exclusão por 10 segundos.
+- **Cartões ricos** — descrição com salvamento automático, prazo inteligente
+  (“Hoje”, “Amanhã”, “Atrasado há 2d”), prioridade, etiquetas reutilizáveis,
+  checklist com progresso e comentários.
+- **Colaboração com papéis** — convite por e-mail ou link com **aceite
+  explícito**, dono/editor/leitor, tempo real, histórico de atividades e
+  e-mail de colegas nunca exposto na lista de membros.
+- **Calendário e estatísticas** — mês com indicadores e agenda do dia;
+  progresso, prioridades, etiquetas e ritmo semanal sem inventar histórico.
+- **Automações prontas** — três regras por quadro (checklist × conclusão,
+  prazos próximos em destaque), ligáveis e desligáveis.
+- **Modo foco (Pomodoro)** — presets 15/5, 25/5, 50/10 e tempos manuais,
+  pausa longa por ciclos, início a partir de um cartão.
+- **Seus dados, suas regras** — modo demo local sem conta, exportação JSON,
+  importação como cópias novas validadas e exclusão completa de conta.
+- **PWA** — manifest, ícones e service worker próprio com cache mínimo e
+  aviso de atualização aguardando confirmação.
+
+In English: customizable Kanban lists with drag-and-drop (mouse, touch,
+keyboard) plus an accessible “move card to…” alternative; rich cards with
+smart due dates, labels, checklists and comments; role-based collaboration
+(owner/editor/viewer) with explicit invite acceptance, realtime and activity
+history; calendar, statistics, ready-made automations and a Pomodoro focus
+mode; local demo mode, JSON export/import-as-copies and full account deletion;
+and a PWA with a minimal-cache custom service worker.
+
+### Telas ilustradas · Illustrated screens
+
+| Calendário · Calendar | Modo foco · Focus mode |
+| --- | --- |
+| ![Ilustração do calendário mensal do FlowBoard com indicadores de tarefas abertas, concluídas e atrasadas e a agenda do dia ao lado, no visual roxo do app. Dados fictícios.](docs/assets/calendario.svg) | ![Ilustração do modo foco Pomodoro do FlowBoard com temporizador de 25 minutos, presets 15/5, 25/5 e 50/10 e tarefa vinculada, no visual roxo do app. Dados fictícios.](docs/assets/foco.svg) |
+
+![Ilustração do compartilhamento de quadro no FlowBoard: membros com papéis de dono, editor e leitor sem e-mail exposto, convite com aceite explícito e histórico de atividades em tempo real. Pessoas fictícias.](docs/assets/compartilhar.svg)
 
 ## Estado comprovado · Proven state
 
@@ -254,6 +317,7 @@ src/
   styles.css    Sistema visual (cores, espaçamentos, componentes)
 public/         Manifest e service worker do PWA (ícones PNG são gerados)
 docs/           Roadmap, privacidade, retenção, tratamento, incidentes e backup
+docs/assets/    Ilustrações SVG do README (Kanban, calendário, foco, compartilhar)
 scripts/        Ícones, segredos, links, E2E leve e backup/restauração do banco
 supabase/       Migrations SQL da colaboração + guia e ressalvas
 ```
@@ -289,6 +353,35 @@ cloud edits use a persistent local sync queue. The main trade-offs are no
 automatic merge for simultaneous edits to the same card, client-side scans for
 fine-grained card queries, and simultaneous UI conflict plus operational/legal
 items still needing closure before public opening. Details: [supabase/README.md](supabase/README.md).
+
+## Qualidade · Quality
+
+Números abaixo são contagens de testes/verificações executados — não são
+métricas de usuários, desempenho ou adoção, que este projeto não afirma.
+
+- **112 testes automatizados** (`npm test`, Node test runner) cobrindo
+  operações do quadro, colaboração/permissões, datas, calendário,
+  estatísticas, automações, Pomodoro, exportação/importação, validação de
+  documentos e acessibilidade estática (contraste AA, headings, alvos de
+  toque, foco, zoom/reflow).
+- **E2E leve do demo com 56 verificações** (`npm run test:e2e`, sem
+  Playwright): serve o build localmente e exercita shell/manifest/service
+  worker/páginas públicas e o fluxo criar → mover → desfazer → exportar →
+  importar com as mesmas funções do app. Não prova toque/drag visual,
+  instalação PWA nem TalkBack.
+- **Lint** (`npm run lint`): typecheck TypeScript, varredura de segredos e
+  verificação offline de links internos/documentação.
+- **CI** no GitHub Actions roda testes, typecheck, build, segredos e links a
+  cada push; o build de produção é `npm run build`.
+- Colaboração e RLS foram provados fora da suíte local: matriz com **duas
+  contas reais** e matriz API/RLS direta simulada com claims reais em
+  20/12/2026 (detalhes em “Segurança e limitações”).
+
+In English: 112 automated tests (Node test runner), a lightweight demo E2E
+with 56 checks (no Playwright), typecheck + secret scan + internal-link
+check as lint, and GitHub Actions CI. These are test counts, not user or
+performance metrics. Collaboration/RLS were additionally proven with two real
+accounts and a direct API/RLS matrix on 2026-12-20.
 
 ## Segurança e limitações · Security and limitations
 
@@ -328,17 +421,28 @@ Estado honesto em 20/12/2026:
   America/Sao_Paulo pelo job `flowboard-retention-daily` (`0005`).
 - Canal público de privacidade/LGPD, segurança e suporte:
   [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com),
-  monitorado pelo responsável do projeto. A rotina gratuita de
-  backup/restauração foi preparada e testada sinteticamente, mas ainda faltam
-  primeiro backup real, restore real em alvo descartável, revisão
-  jurídica/papéis, exercício do plano de incidentes e
-  auditoria de dependências quando o registro permitir (`npm audit` retornou
-  403 neste ambiente em 20/12/2026).
-- Ainda faltam conflito simultâneo na UI, exclusão de conta real
-  descartável, PWA instalado/offline, TalkBack/fonte grande reais e Google
-  fora de Testing.
-- Não abrir para outras pessoas antes das pendências
-  operacionais/jurídicas e do aceite de Souza.
+  monitorado pelo responsável do projeto.
+
+### Estado aceito e pendências para abertura pública
+
+Em 20/12/2026, Souza **aceitou a etapa** do FlowBoard como portfólio fechado
+e utilizável por ele. Isso **não** é abertura ao público: o login Google
+continua restrito e nenhuma métrica de usuários é afirmada aqui. Antes de
+abrir para outras pessoas, continuam pendentes — sem prazo prometido:
+
+- **Backup real adiado** — a rotina gratuita de backup/restauração está
+  preparada e testada com fixture sintética, mas o primeiro backup real e o
+  restore real em alvo descartável foram adiados por decisão do projeto.
+- **Google em Testing** — o OAuth ainda não saiu do modo de teste controlado.
+- **PWA instalado e TalkBack reais** — instalação no Android, abertura
+  offline desde a primeira visita, atualização e leitura com TalkBack/fonte
+  grande ainda não foram provados no aparelho.
+- **Auditoria de dependências** — `npm audit` retornou 403 neste ambiente em
+  20/12/2026; repetir quando o registro permitir.
+- **Revisão legal** — papéis formais de controlador/operador, revisão
+  jurídica dos textos e exercício do plano de incidentes pendentes.
+- Também seguem abertos: conflito simultâneo de edição na UI e exclusão de
+  uma conta real descartável de ponta a ponta.
 
 Documentos operacionais:
 [privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
@@ -363,10 +467,19 @@ cleaned up, leaving only the **Teste** board. Local suite: 112/112 tests.
 Retention runs daily at 03:17 America/Sao_Paulo via `pg_cron` (`0005`).
 Public privacy/security/support contact:
 [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitored
-by the project owner. Simultaneous UI conflict, disposable real-account
-deletion, installed/offline PWA, TalkBack/large text, Google Testing exit,
-first real backup/restore drill, dependency audit (`npm audit` 403) and Souza's acceptance
-still block public opening.
+by the project owner.
+
+**Accepted state and public-opening gaps:** on 2026-12-20 Souza accepted this
+stage as a closed portfolio piece usable by him — this is **not** a public
+launch, Google sign-in stays restricted, and no user metrics are claimed.
+Still pending before opening to other people, with no promised date: the
+first real backup/restore drill (deliberately deferred; the routine is
+prepared and synthetically tested), Google OAuth leaving Testing mode,
+installed-PWA/offline and TalkBack/large-text proof on a real device, the
+dependency audit (`npm audit` returned 403 in this environment on
+2026-12-20), formal legal review/roles and an incident-plan exercise, plus
+simultaneous-edit conflict in the UI and end-to-end deletion of a disposable
+real account.
 
 ## Roteiro · Roadmap
 

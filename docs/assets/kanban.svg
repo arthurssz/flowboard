@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t d" lang="pt-BR" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+<title id="t">Quadro Kanban do FlowBoard</title>
+<desc id="d">Ilustração do quadro Kanban com três listas — A fazer, Fazendo e Feito — cartões com etiquetas, prazos e progresso de checklist. Dados fictícios, sem informações pessoais.</desc>
+<rect width="640" height="400" rx="24" fill="#f8f7fc"/>
+<rect width="640" height="64" fill="#6d28d9"/>
+<circle cx="40" cy="32" r="14" fill="#fff"/><path d="M34 24h4v16h-4zM42 24h4v10h-4z" fill="#6d28d9"/>
+<text x="66" y="40" font-size="21" font-weight="800" fill="#fff">FlowBoard</text>
+<rect x="468" y="16" width="140" height="32" rx="16" fill="#4c1d95"/>
+<text x="538" y="38" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Compartilhar</text>
+<g font-size="14" font-weight="800" fill="#17122b">
+<text x="36" y="98">A fazer</text><text x="240" y="98">Fazendo</text><text x="444" y="98">Feito</text>
+</g>
+<g fill="#6d28d9"><circle cx="104" cy="93" r="11"/><circle cx="316" cy="93" r="11"/><circle cx="500" cy="93" r="11"/></g>
+<g font-size="12" font-weight="700" fill="#fff" text-anchor="middle">
+<text x="104" y="97">2</text><text x="316" y="97">1</text><text x="500" y="97">2</text>
+</g>
+<!-- coluna 1 -->
+<g>
+<rect x="24" y="112" width="184" height="104" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<rect x="40" y="128" width="64" height="18" rx="9" fill="#f1eafd"/><text x="72" y="141" font-size="11" font-weight="700" fill="#4c1d95" text-anchor="middle">Estudos</text>
+<text x="40" y="170" font-size="15" font-weight="700" fill="#17122b">Planejar a semana</text>
+<text x="40" y="196" font-size="12" fill="#5f5878">Prazo: amanhã · Alta</text>
+<rect x="24" y="228" width="184" height="88" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="40" y="256" font-size="15" font-weight="700" fill="#17122b">Organizar ideias</text>
+<rect x="40" y="272" width="128" height="8" rx="4" fill="#efecf8"/><rect x="40" y="272" width="64" height="8" rx="4" fill="#6d28d9"/>
+<text x="40" y="300" font-size="12" fill="#5f5878">Checklist 2 de 4</text>
+</g>
+<!-- coluna 2 -->
+<g>
+<rect x="228" y="112" width="184" height="128" rx="16" fill="#fff" stroke="#c9bdf0" stroke-width="2"/>
+<rect x="244" y="128" width="72" height="18" rx="9" fill="#e6f4f1"/><text x="280" y="141" font-size="11" font-weight="700" fill="#0f766e" text-anchor="middle">Projeto</text>
+<text x="244" y="170" font-size="15" font-weight="700" fill="#17122b">Revisar protótipo</text>
+<rect x="244" y="186" width="128" height="8" rx="4" fill="#efecf8"/><rect x="244" y="186" width="96" height="8" rx="4" fill="#0f766e"/>
+<text x="244" y="214" font-size="12" fill="#5f5878">Checklist 3 de 4 · Hoje</text>
+<rect x="228" y="348" width="184" height="36" rx="18" fill="#f1eafd"/>
+<text x="320" y="371" font-size="13" font-weight="700" fill="#4c1d95" text-anchor="middle">+ Novo cartão</text>
+</g>
+<!-- coluna 3 -->
+<g>
+<rect x="432" y="112" width="184" height="88" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="448" y="142" font-size="15" font-weight="700" fill="#5f5878">Publicar notas</text>
+<path d="M448 160l6 6 10-11" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="472" y="167" font-size="12" fill="#0f766e">Concluído</text>
+<rect x="432" y="212" width="184" height="88" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="448" y="242" font-size="15" font-weight="700" fill="#5f5878">Revisar lista</text>
+<path d="M448 260l6 6 10-11" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="472" y="267" font-size="12" fill="#0f766e">Concluído</text>
+</g>
+</svg>

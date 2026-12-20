@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t d" lang="pt-BR" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+<title id="t">Modo foco Pomodoro do FlowBoard</title>
+<desc id="d">Ilustração do modo foco com temporizador Pomodoro de 25 minutos, presets de foco e pausa, e uma tarefa vinculada fictícia.</desc>
+<rect width="640" height="400" rx="24" fill="#f8f7fc"/>
+<rect width="640" height="64" fill="#6d28d9"/>
+<text x="32" y="40" font-size="21" font-weight="800" fill="#fff">Modo foco</text>
+<rect x="496" y="16" width="112" height="32" rx="16" fill="#4c1d95"/>
+<text x="552" y="38" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Pomodoro</text>
+<circle cx="220" cy="224" r="118" fill="#fff" stroke="#e7e3f5"/>
+<circle cx="220" cy="224" r="100" fill="none" stroke="#efecf8" stroke-width="16"/>
+<circle cx="220" cy="224" r="100" fill="none" stroke="#6d28d9" stroke-width="16" stroke-linecap="round" stroke-dasharray="471 628" transform="rotate(-90 220 224)"/>
+<text x="220" y="232" font-size="52" font-weight="800" fill="#17122b" text-anchor="middle">25:00</text>
+<text x="220" y="262" font-size="14" font-weight="700" fill="#6d28d9" text-anchor="middle">Foco</text>
+<g font-size="13" font-weight="700" text-anchor="middle">
+<rect x="396" y="104" width="76" height="36" rx="18" fill="#fff" stroke="#e7e3f5"/><text x="434" y="127" fill="#5f5878">15 / 5</text>
+<rect x="484" y="104" width="76" height="36" rx="18" fill="#6d28d9"/><text x="522" y="127" fill="#fff">25 / 5</text>
+<rect x="396" y="152" width="76" height="36" rx="18" fill="#fff" stroke="#e7e3f5"/><text x="434" y="175" fill="#5f5878">50 / 10</text>
+<rect x="484" y="152" width="76" height="36" rx="18" fill="#f1eafd"/><text x="522" y="175" fill="#4c1d95">Manual</text>
+</g>
+<rect x="396" y="208" width="196" height="76" rx="16" fill="#fff" stroke="#e7e3f5"/>
+<text x="416" y="236" font-size="12" font-weight="800" fill="#6a6282">TAREFA VINCULADA</text>
+<text x="416" y="262" font-size="15" font-weight="700" fill="#17122b">Revisar protótipo</text>
+<rect x="396" y="304" width="92" height="44" rx="22" fill="#6d28d9"/>
+<text x="442" y="332" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">Pausar</text>
+<rect x="500" y="304" width="92" height="44" rx="22" fill="#fff" stroke="#c9bdf0"/>
+<text x="546" y="332" font-size="14" font-weight="800" fill="#4c1d95" text-anchor="middle">Encerrar</text>
+<text x="220" y="376" font-size="12" fill="#5f5878" text-anchor="middle">Sessões ficam no aparelho</text>
+</svg>
