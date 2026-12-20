@@ -1,0 +1,54 @@
+name: Backup criptografado do banco
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 7 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: flowboard-database-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.FLOWBOARD_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-backup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar cliente PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Conferir secrets sem exibi-los
+        env:
+          DATABASE_URL: ${{ secrets.FLOWBOARD_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.FLOWBOARD_BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DATABASE_URL" || { echo 'Secret FLOWBOARD_DATABASE_URL ausente.'; exit 1; }
+          test "${#BACKUP_PASSPHRASE}" -ge 16 || { echo 'Secret FLOWBOARD_BACKUP_PASSPHRASE ausente/curta.'; exit 1; }
+      - name: Gerar backup criptografado
+        env:
+          DATABASE_URL: ${{ secrets.FLOWBOARD_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.FLOWBOARD_BACKUP_PASSPHRASE }}
+        run: npm run backup:db -- --output-dir=backups --scope=flowboard --label=github-actions
+      - name: Verificar backup sem restaurar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.FLOWBOARD_BACKUP_PASSPHRASE }}
+        run: |
+          backup_file="$(find backups -maxdepth 1 -name '*.dump.enc' -print -quit)"
+          test -n "$backup_file"
+          npm run restore:db -- --backup="$backup_file" --verify-only=sim
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowboard-backup-${{ github.run_id }}
+          path: |
+            backups/*.dump.enc
+            backups/*.manifest.json
+            backups/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
