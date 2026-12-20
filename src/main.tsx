@@ -2,23 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import './styles.css';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <ErrorBoundary>
       <App />
+      <PwaUpdateBanner />
     </ErrorBoundary>
   </StrictMode>,
 );
-
-
-// PWA: registra somente em produção e na mesma origem. O service
-// worker não intercepta Supabase/autenticação (ver public/sw.js).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Instalação/offline são progressivos; o app continua sem SW.
-    });
-  });
-}

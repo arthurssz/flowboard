@@ -124,6 +124,8 @@ export interface BoardsStore {
   /** Papel da pessoa no quadro (null no demo: tudo permitido). */
   roleFor: (boardId: string) => BoardRole | null;
   createBoard: (template: BoardTemplate, title: string) => string;
+  /** Importa cópias já validadas, sem sobrescrever quadros existentes. */
+  importBoards: (boards: Board[]) => number;
   renameBoard: (boardId: string, title: string) => void;
   deleteBoard: (boardId: string) => void;
   addList: (boardId: string, title: string) => void;
@@ -291,6 +293,17 @@ export function useBoards(): BoardsStore {
     return board.id;
   }, []);
 
+  const importBoards = useCallback((imported: Board[]) => {
+    if (imported.length === 0) return 0;
+    setBoards((current) => [...imported, ...current]);
+    setToast(
+      persistenceBlocked
+        ? 'Cópias importadas em memória. Exporte/decida a recuperação para liberar o salvamento local.'
+        : `${imported.length} ${imported.length === 1 ? 'quadro importado' : 'quadros importados'} como cópia.`,
+    );
+    return imported.length;
+  }, [persistenceBlocked]);
+
   const renameBoard = useCallback(
     (boardId: string, title: string) =>
       updateBoard(boardId, (board) => renameBoardOp(board, title)),
@@ -455,6 +468,7 @@ export function useBoards(): BoardsStore {
     dismissRecovery,
     roleFor: () => null,
     createBoard,
+    importBoards,
     renameBoard,
     deleteBoard,
     addList,

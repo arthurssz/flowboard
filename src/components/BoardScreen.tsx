@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -25,15 +25,35 @@ import {
   ROLE_LABELS,
   type CurrentUser,
 } from '../types';
-import { ActivityPanel } from './ActivityPanel';
-import { AutomationsPanel } from './AutomationsPanel';
-import { CardDetail } from './CardDetail';
 import { CardOverlay } from './CardItem';
 import { Column } from './Column';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ShareDialog, avatarColor } from './ShareDialog';
-import { StatsPanel } from './StatsPanel';
 import type { FocusSessionRecord } from '../lib/stats';
+
+// Painéis e detalhe só baixam quando abertos; avatarColor é pequeno e
+// continua disponível sem puxar o diálogo inteiro de compartilhamento.
+const ActivityPanel = lazy(() =>
+  import('./ActivityPanel').then((module) => ({ default: module.ActivityPanel })),
+);
+const AutomationsPanel = lazy(() =>
+  import('./AutomationsPanel').then((module) => ({ default: module.AutomationsPanel })),
+);
+const CardDetail = lazy(() =>
+  import('./CardDetail').then((module) => ({ default: module.CardDetail })),
+);
+const ShareDialog = lazy(() =>
+  import('./ShareDialog').then((module) => ({ default: module.ShareDialog })),
+);
+const StatsPanel = lazy(() =>
+  import('./StatsPanel').then((module) => ({ default: module.StatsPanel })),
+);
+
+function avatarColor(userId: string): string {
+  const colors = ['#6d28d9', '#0f766e', '#1d4ed8', '#be185d', '#15803d'];
+  let hash = 0;
+  for (const char of userId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return colors[hash % colors.length];
+}
 
 interface BoardScreenProps {
   board: Board;
@@ -615,8 +635,14 @@ onClick={() => onStartFocus(board.id)}
       )}
 
       {openCard && (
+        <Suspense fallback={null}>
         <CardDetail
           card={openCard.card}
+          lists={board.lists}
+          currentListId={openCard.list.id}
+          onMoveCard={(toListId, toIndex) =>
+            store.moveCard(board.id, openCard.card.id, toListId, toIndex)
+          }
           listTitle={openCard.list.title}
           listDone={openCard.list.isDone}
           labels={board.labels}
@@ -637,40 +663,49 @@ onClick={() => onStartFocus(board.id)}
           onStartFocus={() => onStartFocus(board.id, openCard.card.id)}
           readOnly={readOnly}
         />
+        </Suspense>
       )}
       {showingStats && (
+        <Suspense fallback={null}>
         <StatsPanel
           boards={[board]}
           board={board}
           focusHistory={focusHistory}
           onClose={() => setShowingStats(false)}
         />
+        </Suspense>
       )}
 
       {showingAutomations && (
+        <Suspense fallback={null}>
         <AutomationsPanel
           board={board}
           readOnly={readOnly}
           onChange={(key, enabled) => store.setAutomation(board.id, key, enabled)}
           onClose={() => setShowingAutomations(false)}
         />
+        </Suspense>
       )}
 
       {sharing && store.cloud && (
+        <Suspense fallback={null}>
         <ShareDialog
           board={board}
           store={store}
           currentUserId={currentUser.id}
           onClose={() => setSharing(false)}
         />
+        </Suspense>
       )}
 
       {showingActivity && store.cloud && (
+        <Suspense fallback={null}>
         <ActivityPanel
           board={board}
           store={store}
           onClose={() => setShowingActivity(false)}
         />
+        </Suspense>
       )}
     </main>
   );

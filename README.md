@@ -130,11 +130,15 @@ são artefatos gerados localmente por `scripts/generate-icons.mjs`, usando só
 APIs nativas do Node.js; eles não são versionados e são recriados
 automaticamente antes de `dev`, `build` e `preview` (ou manualmente com
 `npm run generate:icons`). Depois de uma visita completa, o app shell tende a
-carregar offline e mostrar dados já disponíveis no aparelho; isso ainda
-não foi comprovado em todos os cenários de primeira visita/atualização. O service worker
-cacheia apenas assets estáticos da própria origem; não cacheia Supabase,
-autenticação, APIs ou tokens. Quadros da nuvem ainda precisam de conexão para
-sincronizar, e edição offline completa da nuvem não é prometida nesta etapa.
+carregar offline e mostrar dados já disponíveis no aparelho; há página
+offline explícita e aviso de nova versão aguardando confirmação, mas isso
+ainda não foi comprovado em todos os cenários de primeira visita/atualização
+no aparelho real. O service worker cacheia apenas shell/páginas legais e
+assets estáticos da própria origem; não cacheia Supabase, autenticação,
+APIs, query strings ou tokens. Quadros da nuvem ainda precisam de conexão
+para sincronizar. No Perfil, um JSON exportado pelo FlowBoard pode ser
+importado como cópias novas validadas, sem sobrescrever quadros existentes;
+membros, convites, atividades e foco não são recriados.
 
 FlowBoard includes a manifest, icons and a custom service worker. Icon PNGs
 are generated locally by `scripts/generate-icons.mjs` using only native
@@ -250,8 +254,8 @@ e provadas com duas contas e chamadas diretas à API.
 A auditoria completa foi feita em 20/12/2026. P0.1/P0.2/P0.3 já trataram
 reconciliação, erros visíveis, sincronização recuperável, validação,
 exportação/exclusão e headers; ainda faltam matriz com duas contas/API,
-canal do titular, limpeza automática, acessibilidade completa, desempenho e
-backup comprovado antes de abrir para outras pessoas. Documentos operacionais:
+canal do titular, limpeza automática, acessibilidade completa e prova de
+PWA/backup no aparelho real antes de abrir para outras pessoas. Documentos operacionais:
 [privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
 [retenção e eliminação](docs/RETENCAO-E-ELIMINACAO.md),
 [registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md) e

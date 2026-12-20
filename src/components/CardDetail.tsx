@@ -6,6 +6,7 @@ import {
   newId,
   nowIso,
   PRIORITY_LABELS,
+  type BoardList,
   type Card,
   type CurrentUser,
   type Label,
@@ -16,6 +17,9 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 interface CardDetailProps {
   card: Card;
+  lists?: BoardList[];
+  currentListId?: string;
+  onMoveCard?: (toListId: string, toIndex: number) => void;
   listTitle: string;
   listDone?: boolean;
   labels: Label[];
@@ -38,6 +42,9 @@ const PRIORITIES: (Priority | null)[] = [null, 'low', 'medium', 'high'];
  */
 export function CardDetail({
   card,
+  lists,
+  currentListId,
+  onMoveCard,
   listTitle,
   listDone,
   labels,
@@ -58,9 +65,18 @@ export function CardDetail({
   const [labelColor, setLabelColor] = useState<LabelColor>('violet');
   const [deletingCard, setDeletingCard] = useState(false);
   const [deletingLabel, setDeletingLabel] = useState<Label | null>(null);
+  const [moveListId, setMoveListId] = useState(currentListId ?? '');
+  const [moveIndex, setMoveIndex] = useState(0);
+  const [moveNotice, setMoveNotice] = useState<string | null>(null);
 
   // Se o cartão mudar por fora (ex.: arrastado), o título acompanha.
   useEffect(() => setTitleDraft(card.title), [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setMoveListId(currentListId ?? lists?.[0]?.id ?? '');
+    setMoveIndex(0);
+    setMoveNotice(null);
+  }, [card.id, currentListId]); // lists muda a cada edição; não resetar o aviso
 
   const dialogRef = useModalDialog<HTMLDivElement>(onClose);
 
@@ -226,6 +242,68 @@ export function CardDetail({
             </div>
           </div>
         </div>
+
+        {!readOnly && lists && lists.length > 0 && currentListId && onMoveCard && (
+          <section aria-label="Mover cartão">
+            <h3 className="detail-section">Mover cartão para…</h3>
+            <div className="move-card-grid">
+              <label>
+                <span className="detail-label">Lista de destino</span>
+                <select
+                  className="text-input"
+                  value={moveListId}
+                  onChange={(event) => {
+                    setMoveListId(event.target.value);
+                    setMoveIndex(0);
+                    setMoveNotice(null);
+                  }}
+                >
+                  {lists.map((list) => (
+                    <option key={list.id} value={list.id}>
+                      {list.title}{list.id === currentListId ? ' (atual)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="detail-label">Posição</span>
+                <select
+                  className="text-input"
+                  value={moveIndex}
+                  onChange={(event) => setMoveIndex(Number(event.target.value))}
+                >
+                  {Array.from(
+                    {
+                      length:
+                        (lists.find((list) => list.id === moveListId)?.cards.filter(
+                          (item) => item.id !== card.id,
+                        ).length ?? 0) + 1,
+                    },
+                    (_, index) => (
+                      <option key={index} value={index}>
+                        {index === 0 ? 'No início' : `Depois do ${index}º cartão`}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  onMoveCard(moveListId, moveIndex);
+                  const destination = lists.find((list) => list.id === moveListId);
+                  setMoveNotice(
+                    `Cartão movido para ${destination?.title ?? 'outra lista'}.`,
+                  );
+                }}
+              >
+                Mover cartão
+              </button>
+            </div>
+            {moveNotice && <p className="stats-note" role="status">{moveNotice}</p>}
+          </section>
+        )}
 
         <section>
           <h3 className="detail-section">Etiquetas</h3>

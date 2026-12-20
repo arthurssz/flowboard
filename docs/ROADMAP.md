@@ -69,5 +69,5 @@ implementação.
 - [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 publicado oculta e-mail de colegas e exige aceite; P0.3 remove link ao revogar e `0003` aplicada registra revogação; falta prova com duas contas/API
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção criado localmente, mas limpeza automática e canal do titular pendentes
 - [ ] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal do titular ainda não definido/publicado
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1 locais e documentos de registro/incidentes em andamento; falta prova no aparelho, backup restaurável e canal/responsável
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1, documentos operacionais, code splitting, aviso de atualização/offline e importação de backup como cópias implementados localmente; falta publicar/provar no aparelho, canal/responsável e matriz com duas contas
 - [ ] Só abrir para outras pessoas depois dos itens P0 e do aceite com duas contas

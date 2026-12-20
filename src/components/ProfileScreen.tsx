@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { FocusSessionRecord } from '../lib/stats';
 import type { Board, Session } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatsPanel } from './StatsPanel';
 import { downloadDataExport, type FlowBoardDataExport } from '../lib/dataExport';
+import { parseFlowBoardImport, type ImportPreview } from '../lib/dataImport';
 
 interface ProfileScreenProps {
   session: Session;
@@ -14,6 +15,7 @@ interface ProfileScreenProps {
   onResetDemoData: () => void;
   onEraseDemoData: () => void;
   onExportData: () => Promise<FlowBoardDataExport>;
+  onImportBoards: (boards: Board[]) => number;
   onDeleteAccount: (confirmation: string) => Promise<void>;
   onOpenFocus: () => void;
 }
@@ -27,6 +29,7 @@ export function ProfileScreen({
   onResetDemoData,
   onEraseDemoData,
   onExportData,
+  onImportBoards,
   onDeleteAccount,
   onOpenFocus,
 }: ProfileScreenProps) {
@@ -37,6 +40,10 @@ export function ProfileScreen({
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+  const [importFileName, setImportFileName] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const { canInstall, installed, install } = usePwaInstall();
   const isDemo = session.kind === 'demo';
   const displayName = isDemo ? 'Modo demo' : (session.name ?? 'Sua conta');
@@ -60,6 +67,37 @@ export function ProfileScreen({
       setPrivacyNotice('Não consegui exportar agora. Verifique a conexão e tente novamente.');
     } finally {
       setExporting(false);
+    }
+  }
+
+  async function readImportFile(file: File | undefined) {
+    if (!file) return;
+    setImportFileName(file.name);
+    setPrivacyNotice(null);
+    try {
+      const preview = parseFlowBoardImport(await file.text());
+      setImportPreview(preview);
+    } catch {
+      setImportPreview(null);
+      setPrivacyNotice('Não consegui ler este arquivo. Escolha um JSON exportado pelo FlowBoard.');
+    }
+  }
+
+  function confirmImport() {
+    if (!importPreview || importPreview.errors.length > 0 || importing) return;
+    setImporting(true);
+    try {
+      const count = onImportBoards(importPreview.boards);
+      setPrivacyNotice(
+        count > 0
+          ? `${count} ${count === 1 ? 'quadro importado' : 'quadros importados'} como cópia, sem sobrescrever os existentes.`
+          : 'Nenhum quadro foi importado.',
+      );
+      setImportPreview(null);
+      setImportFileName(null);
+      if (importInputRef.current) importInputRef.current.value = '';
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -156,6 +194,80 @@ export function ProfileScreen({
           {exporting ? 'Preparando exportação…' : 'Exportar meus dados'}
         </button>
         {privacyNotice && <p className="stats-note" role="status">{privacyNotice}</p>}
+        <div className="import-backup">
+          <h3>Importar backup</h3>
+          <p>
+            Restaure um JSON exportado pelo FlowBoard como cópias novas, com ids
+            novos. Membros, convites, atividades e foco não são recriados.
+            {isDemo
+              ? ' As cópias ficam neste aparelho.'
+              : ' As cópias entram na sua conta pela fila de sincronização.'}
+          </p>
+          <label className="btn btn-outline import-file-button" htmlFor="flowboard-import-file">
+            Escolher arquivo JSON
+          </label>
+          <input
+            ref={importInputRef}
+            id="flowboard-import-file"
+            className="visually-hidden"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => void readImportFile(event.target.files?.[0])}
+          />
+          {importFileName && <p className="stats-note">Arquivo: {importFileName}</p>}
+          {importPreview && (
+            <div className="import-preview" role="status" aria-live="polite">
+              {importPreview.errors.length > 0 ? (
+                <>
+                  <strong>Não dá para importar este arquivo.</strong>
+                  <ul>
+                    {importPreview.errors.map((error) => <li key={error}>{error}</li>)}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <strong>Prévia da importação</strong>
+                  <p>
+                    {importPreview.counts.boards} quadro(s), {importPreview.counts.lists} lista(s),{' '}
+                    {importPreview.counts.cards} cartão(ões), {importPreview.counts.checklistItems} item(ns)
+                    de checklist, {importPreview.counts.comments} comentário(s) e{' '}
+                    {importPreview.counts.labels} etiqueta(s).
+                  </p>
+                  <ul>
+                    {importPreview.boards.map((board) => (
+                      <li key={board.id}>{board.title}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {importPreview.warnings.map((warning) => (
+                <p className="stats-note" key={warning}>{warning}</p>
+              ))}
+              <div className="card-edit-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-small"
+                  disabled={importing || importPreview.errors.length > 0}
+                  onClick={confirmImport}
+                >
+                  {importing ? 'Importando…' : 'Importar cópias'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  disabled={importing}
+                  onClick={() => {
+                    setImportPreview(null);
+                    setImportFileName(null);
+                    if (importInputRef.current) importInputRef.current.value = '';
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         <p className="legal-links">
           <a href="/privacidade.html">Política de privacidade</a>
           <span aria-hidden="true"> · </span>

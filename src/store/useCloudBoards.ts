@@ -887,6 +887,26 @@ export function useCloudBoards(
     [enqueueBoard],
   );
 
+  const importBoards = useCallback(
+    (imported: Board[]) => {
+      if (imported.length === 0 || !userRef.current) return 0;
+      boardsRef.current = [...imported, ...boardsRef.current];
+      for (const board of imported) {
+        rolesRef.current = { ...rolesRef.current, [board.id]: 'owner' };
+      }
+      setBoards(boardsRef.current);
+      setRoles(rolesRef.current);
+      // Cada cópia entra como criação nova na fila persistente; nenhuma
+      // sobrescreve quadro existente nem reaproveita membros/convites.
+      for (const board of imported) enqueueBoard(board, null);
+      showToast(
+        `${imported.length} ${imported.length === 1 ? 'quadro importado' : 'quadros importados'} como cópia e na fila de sincronização.`,
+      );
+      return imported.length;
+    },
+    [enqueueBoard, showToast],
+  );
+
   const deleteBoard = useCallback(
     (boardId: string) => {
       if (rolesRef.current[boardId] !== 'owner') return;
@@ -1250,6 +1270,7 @@ export function useCloudBoards(
     dismissRecovery: () => setRecoveryItems([]),
     roleFor: (boardId) => roles[boardId] ?? null,
     createBoard,
+    importBoards,
     renameBoard: (boardId, title) =>
       mutate(boardId, (board) => renameBoardOp(board, title)),
     deleteBoard,

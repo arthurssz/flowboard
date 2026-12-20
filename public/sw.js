@@ -1,11 +1,17 @@
-/* FlowBoard service worker — Etapa 4.
- * Cache somente do app shell e assets estáticos da própria origem.
- * Nunca cacheia Supabase, autenticação, APIs ou respostas com tokens.
+/* FlowBoard service worker.
+ * Cache somente do app shell, páginas legais/offline e assets estáticos
+ * da própria origem. Nunca cacheia Supabase, autenticação, APIs, respostas
+ * com query string ou qualquer requisição de outra origem.
+ * Uma versão nova espera a pessoa confirmar no aviso do app; o worker não
+ * troca o código no meio de uma edição com skipWaiting automático.
  */
-const CACHE_VERSION = 'flowboard-v4-2026-12-20';
+const CACHE_VERSION = 'flowboard-v5-2026-12-20';
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/offline.html',
+  '/privacidade.html',
+  '/termos.html',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icons/icon-192.png',
@@ -16,12 +22,7 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)));
 });
 
 self.addEventListener('activate', (event) => {
@@ -39,10 +40,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+  }
+});
+
 function isCacheableStatic(request, url) {
   if (request.method !== 'GET') return false;
   if (url.origin !== self.location.origin) return false;
   if (url.search) return false;
+  if (
+    url.pathname.startsWith('/auth/') ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.includes('supabase')
+  ) {
+    return false;
+  }
   return (
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
@@ -51,25 +65,40 @@ function isCacheableStatic(request, url) {
   );
 }
 
+function navigationCacheKey(url) {
+  if (url.pathname === '/' || url.pathname === '/index.html') return '/index.html';
+  if (url.pathname === '/privacidade') return '/privacidade.html';
+  if (url.pathname === '/termos') return '/termos.html';
+  if (url.pathname === '/offline') return '/offline.html';
+  return url.pathname;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Navegação: rede primeiro para não prender em versão velha;
-  // offline, usa o app shell já carregado.
+  // Navegação: rede primeiro para não prender em versão velha. Offline,
+  // usa a página exata já cacheada, o shell do app ou a página offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok && !url.search) {
+          if (response.ok && !url.search && url.origin === self.location.origin) {
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('/index.html', copy));
+            void caches
+              .open(CACHE_VERSION)
+              .then((cache) => cache.put(navigationCacheKey(url), copy));
           }
           return response;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE_VERSION);
-          return (await cache.match('/index.html')) || Response.error();
+          return (
+            (await cache.match(navigationCacheKey(url))) ||
+            (await cache.match('/index.html')) ||
+            (await cache.match('/offline.html')) ||
+            Response.error()
+          );
         }),
     );
     return;
@@ -83,7 +112,9 @@ self.addEventListener('fetch', (event) => {
       const cached = await cache.match(request);
       const network = fetch(request)
         .then((response) => {
-          if (response.ok) cache.put(request, response.clone());
+          if (response.ok && response.type === 'basic') {
+            void cache.put(request, response.clone());
+          }
           return response;
         })
         .catch(() => cached);

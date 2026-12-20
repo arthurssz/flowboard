@@ -1,12 +1,7 @@
-import { useEffect, useState } from 'react';
-import { BoardScreen } from './components/BoardScreen';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BoardsScreen } from './components/BoardsScreen';
 import { BottomNav } from './components/BottomNav';
-import { CalendarScreen } from './components/CalendarScreen';
-import { CardDetail } from './components/CardDetail';
-import { FocusScreen } from './components/FocusScreen';
 import { LoginScreen } from './components/LoginScreen';
-import { ProfileScreen } from './components/ProfileScreen';
 import { usePomodoro } from './hooks/usePomodoro';
 import { formatTimer } from './lib/pomodoro';
 import { getSupabase, isSupabaseConfigured } from './lib/supabase';
@@ -16,6 +11,33 @@ import { useCloudBoards } from './store/useCloudBoards';
 import type { Screen, Session } from './types';
 
 const PENDING_INVITE_KEY = 'flowboard.pendingInvite';
+
+// Telas pesadas fora do pacote inicial: Kanban/dnd-kit, calendário, foco,
+// perfil/exportação e detalhe do cartão só baixam quando são abertos.
+const BoardScreen = lazy(() =>
+  import('./components/BoardScreen').then((module) => ({ default: module.BoardScreen })),
+);
+const CalendarScreen = lazy(() =>
+  import('./components/CalendarScreen').then((module) => ({ default: module.CalendarScreen })),
+);
+const CardDetail = lazy(() =>
+  import('./components/CardDetail').then((module) => ({ default: module.CardDetail })),
+);
+const FocusScreen = lazy(() =>
+  import('./components/FocusScreen').then((module) => ({ default: module.FocusScreen })),
+);
+const ProfileScreen = lazy(() =>
+  import('./components/ProfileScreen').then((module) => ({ default: module.ProfileScreen })),
+);
+
+function ScreenLoading() {
+  return (
+    <main className="screen screen-loading" role="status" aria-live="polite">
+      <div className="logo-mark logo-mark-loading" aria-hidden="true">F</div>
+      <p>Carregando…</p>
+    </main>
+  );
+}
 
 /**
  * Raiz do app: sessão (demo ou Google), tela atual e convite por link.
@@ -395,6 +417,7 @@ export default function App() {
 
       {screen.name === 'board' &&
         (openBoard ? (
+          <Suspense fallback={<ScreenLoading />}>
           <BoardScreen
             board={openBoard}
             store={store}
@@ -403,6 +426,7 @@ export default function App() {
             onBack={() => setScreen({ name: 'boards' })}
             onStartFocus={startFocus}
           />
+          </Suspense>
         ) : (
           <BoardsScreen
             store={store}
@@ -412,13 +436,16 @@ export default function App() {
         ))}
 
       {screen.name === 'calendar' && (
+        <Suspense fallback={<ScreenLoading />}>
         <CalendarScreen
           boards={store.boards}
           onOpenCard={(boardId, cardId) => setCalendarCard({ boardId, cardId })}
         />
+        </Suspense>
       )}
 
       {screen.name === 'focus' && (
+        <Suspense fallback={<ScreenLoading />}>
         <FocusScreen
           pomodoro={pomodoro}
           onBack={() =>
@@ -436,9 +463,11 @@ export default function App() {
           }
           onTaskCompleted={(boardId, cardId) => store.completeCard(boardId, cardId)}
         />
+        </Suspense>
       )}
 
       {screen.name === 'profile' && (
+        <Suspense fallback={<ScreenLoading />}>
         <ProfileScreen
           session={session}
           boards={store.boards}
@@ -450,14 +479,27 @@ export default function App() {
             pomodoro.clearLocalData();
           }}
           onExportData={() => store.exportData(session, pomodoro.history)}
+          onImportBoards={store.importBoards}
           onDeleteAccount={deleteAccount}
           onOpenFocus={() => setScreen({ name: 'focus' })}
         />
+        </Suspense>
       )}
 
       {calendarSelection && (
+        <Suspense fallback={null}>
         <CardDetail
           card={calendarSelection.card}
+          lists={calendarSelection.board.lists}
+          currentListId={calendarSelection.list.id}
+          onMoveCard={(toListId, toIndex) =>
+            store.moveCard(
+              calendarSelection.board.id,
+              calendarSelection.card.id,
+              toListId,
+              toIndex,
+            )
+          }
           listTitle={calendarSelection.list.title}
           listDone={calendarSelection.list.isDone}
           labels={calendarSelection.board.labels}
@@ -486,6 +528,7 @@ export default function App() {
               : false
           }
         />
+        </Suspense>
       )}
 
       {screen.name !== 'focus' &&

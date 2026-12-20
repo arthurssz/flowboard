@@ -2205,3 +2205,90 @@ textarea:focus-visible,
   outline: 3px solid rgba(109, 40, 217, 0.55);
   outline-offset: 2px;
 }
+
+
+/* ---------- PWA, importação e mover cartão ---------- */
+.screen-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pwa-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid #d9ccff;
+  border-radius: 16px;
+  background: #f1eafd;
+  color: #3b1470;
+  box-shadow: 0 14px 36px rgba(59, 20, 112, 0.18);
+  font-weight: 700;
+}
+.pwa-banner button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 14px;
+  background: var(--violet);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+.pwa-banner button:last-child { background: transparent; color: var(--violet-dark); }
+.pwa-banner-offline { background: #eef0f4; border-color: #d7dce6; color: #334155; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.import-backup { display: grid; gap: 10px; margin-top: 18px; }
+.import-backup h3 { margin: 0; }
+.import-file-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.import-preview {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #d9ccff;
+  border-radius: 16px;
+  background: #faf8ff;
+}
+.import-preview p, .import-preview ul { margin: 0; }
+.import-preview ul { padding-left: 20px; }
+
+.move-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+.move-card-grid label { display: grid; gap: 6px; min-width: 0; }
+.move-card-grid select { width: 100%; min-height: 44px; }
+.move-card-grid .btn { grid-column: 1 / -1; min-height: 44px; }
+@media (max-width: 420px) {
+  .move-card-grid { grid-template-columns: 1fr; }
+  .pwa-banner { align-items: stretch; flex-direction: column; }
+}
