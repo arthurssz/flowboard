@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { BoardTemplate } from '../data/templates';
+import { boardDueAlerts } from '../lib/dates';
 import { boardProgress, type BoardsStore } from '../store/useBoards';
 import type { Board } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -44,8 +45,13 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
     return sorted.filter(
       (board) =>
         board.title.toLowerCase().includes(term) ||
+        board.labels.some((label) => label.name.toLowerCase().includes(term)) ||
         board.lists.some((list) =>
-          list.cards.some((card) => card.title.toLowerCase().includes(term)),
+          list.cards.some(
+            (card) =>
+              card.title.toLowerCase().includes(term) ||
+              card.description.toLowerCase().includes(term),
+          ),
         ),
     );
   }, [store.boards, search]);
@@ -97,6 +103,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
         <ul className="board-list">
           {visibleBoards.map((board) => {
             const { total, percent } = boardProgress(board);
+            const alerts = boardDueAlerts(board);
             return (
               <li key={board.id} className="board-card">
                 <button
@@ -111,6 +118,16 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                   <span className="board-card-meta">
                     {total} {total === 1 ? 'tarefa' : 'tarefas'} · {updatedLabel(board)}
                   </span>
+                  {alerts.total > 0 && (
+                    <span className="board-due-badge">
+                      {alerts.overdue > 0
+                        ? `${alerts.overdue} atrasada${alerts.overdue > 1 ? 's' : ''}`
+                        : `${alerts.today} vence${alerts.today > 1 ? 'm' : ''} hoje`}
+                      {alerts.overdue > 0 && alerts.today > 0
+                        ? ` · ${alerts.today} vence${alerts.today > 1 ? 'm' : ''} hoje`
+                        : ''}
+                    </span>
+                  )}
                   <span className="progress" aria-hidden="true">
                     <span style={{ width: `${percent}%` }} />
                   </span>

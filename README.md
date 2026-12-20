@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** ✅ Etapa 1 (fundação) concluída · 🚧 Etapas 2–4 em andamento
-**Status:** ✅ Stage 1 (foundation) complete · 🚧 Stages 2–4 in progress
+**Status:** ✅ Etapas 1 e 2 concluídas · 🚧 Etapas 3–4 em andamento
+**Status:** ✅ Stages 1 and 2 complete · 🚧 Stages 3–4 in progress
 
 ## Sobre o projeto · About
 
@@ -28,7 +28,12 @@ color, and thumb-first navigation.
 - [x] Kanban com listas personalizáveis (adicionar, renomear, excluir)
 - [x] Cartões arrastáveis entre e dentro das colunas, com suporte a toque
 - [x] Dados do modo demo salvos no aparelho (localStorage)
-- [ ] Cartões completos: descrição, prazo, etiquetas, prioridade, checklist
+- [x] Detalhe do cartão com salvamento automático: descrição, prazo inteligente
+      ("Hoje", "Amanhã", "Atrasado há 2d"), prioridade e etiquetas coloridas
+      reutilizáveis por quadro
+- [x] Checklist com progresso e comentários dentro do cartão
+- [x] Busca e filtros dentro do quadro (vencendo, alta prioridade, etiqueta)
+- [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 - [ ] Colaboração: convites, papéis e tempo real
 - [ ] Calendário de prazos, estatísticas, automações e Pomodoro
 - [ ] App instalável no Android (PWA)
@@ -66,7 +71,7 @@ app roda em **modo demo** com dados de exemplo.
 src/
   components/   Telas e peças da interface (login, quadros, Kanban…)
   data/         Modelos prontos e dados de exemplo do modo demo
-  lib/          Cliente do Supabase (carregado sob demanda)
+  lib/          Cliente do Supabase (sob demanda) e utilidades de prazo
   store/        Estado dos quadros e persistência local
   types.ts      Modelo de dados
   styles.css    Sistema visual (cores, espaçamentos, componentes)

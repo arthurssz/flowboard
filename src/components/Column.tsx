@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import type { BoardList } from '../types';
+import type { BoardList, Label } from '../types';
 import { CardItem } from './CardItem';
 
 interface ColumnProps {
   list: BoardList;
+  labels: Label[];
+  /** Total de cartões da lista sem filtro (para mostrar "2 de 5"). */
+  totalCards: number;
+  /** Filtro ativo: arrastar pausado e adicionar cartão oculto. */
+  filtering?: boolean;
   onAddCard: (listId: string, title: string) => void;
-  onRenameCard: (cardId: string, title: string) => void;
-  onDeleteCard: (cardId: string) => void;
+  onOpenCard: (cardId: string) => void;
   onRenameList: (listId: string, title: string) => void;
   onDeleteList: (list: BoardList) => void;
 }
@@ -19,9 +23,11 @@ interface ColumnProps {
  */
 export function Column({
   list,
+  labels,
+  totalCards,
+  filtering,
   onAddCard,
-  onRenameCard,
-  onDeleteCard,
+  onOpenCard,
   onRenameList,
   onDeleteList,
 }: ColumnProps) {
@@ -33,6 +39,7 @@ export function Column({
   const { setNodeRef, isOver } = useDroppable({
     id: `list:${list.id}`,
     data: { type: 'list', listId: list.id },
+    disabled: filtering,
   });
 
   function submitCard() {
@@ -48,7 +55,10 @@ export function Column({
   }
 
   return (
-    <section className={isOver ? 'column column-over' : 'column'} aria-label={list.title}>
+    <section
+      className={isOver && !filtering ? 'column column-over' : 'column'}
+      aria-label={list.title}
+    >
       <header className="column-header">
         {renaming ? (
           <input
@@ -77,7 +87,11 @@ export function Column({
             {list.title}
           </button>
         )}
-        <span className="count-badge">{list.cards.length}</span>
+        <span className="count-badge">
+          {filtering && list.cards.length !== totalCards
+            ? `${list.cards.length} de ${totalCards}`
+            : list.cards.length}
+        </span>
         <button
           type="button"
           className="icon-button column-delete"
@@ -105,54 +119,60 @@ export function Column({
               key={card.id}
               card={card}
               listId={list.id}
+              labels={labels}
               done={list.isDone}
-              onRename={onRenameCard}
-              onDelete={onDeleteCard}
+              dragDisabled={filtering}
+              onOpen={onOpenCard}
             />
           ))}
           {list.cards.length === 0 && (
-            <li className="column-empty">Arraste um cartão para cá</li>
+            <li className="column-empty">
+              {filtering
+                ? 'Nenhum cartão neste filtro'
+                : 'Arraste um cartão para cá'}
+            </li>
           )}
         </ul>
       </SortableContext>
 
-      {adding ? (
-        <div className="add-card-form">
-          <textarea
-            className="card-input"
-            placeholder="O que precisa ser feito?"
-            value={draft}
-            rows={2}
-            maxLength={200}
-            autoFocus
-            aria-label={`Novo cartão em ${list.title}`}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                submitCard();
-              }
-              if (event.key === 'Escape') setAdding(false);
-            }}
-          />
-          <div className="card-edit-actions">
-            <button type="button" className="btn btn-primary btn-small" onClick={submitCard}>
-              Adicionar
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-small"
-              onClick={() => setAdding(false)}
-            >
-              Fechar
-            </button>
+      {!filtering &&
+        (adding ? (
+          <div className="add-card-form">
+            <textarea
+              className="card-input"
+              placeholder="O que precisa ser feito?"
+              value={draft}
+              rows={2}
+              maxLength={200}
+              autoFocus
+              aria-label={`Novo cartão em ${list.title}`}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  submitCard();
+                }
+                if (event.key === 'Escape') setAdding(false);
+              }}
+            />
+            <div className="card-edit-actions">
+              <button type="button" className="btn btn-primary btn-small" onClick={submitCard}>
+                Adicionar
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => setAdding(false)}
+              >
+                Fechar
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <button type="button" className="add-card-button" onClick={() => setAdding(true)}>
-          + Adicionar cartão
-        </button>
-      )}
+        ) : (
+          <button type="button" className="add-card-button" onClick={() => setAdding(true)}>
+            + Adicionar cartão
+          </button>
+        ))}
     </section>
   );
 }

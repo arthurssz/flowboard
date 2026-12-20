@@ -1,4 +1,13 @@
-import { newId, nowIso, type Board, type BoardList } from '../types';
+import { dayKeyFromToday } from '../lib/dates';
+import {
+  emptyCard,
+  newId,
+  nowIso,
+  type Board,
+  type BoardList,
+  type Card,
+  type Label,
+} from '../types';
 
 /**
  * Modelos prontos para criar um quadro novo.
@@ -67,16 +76,13 @@ export function boardFromTemplate(template: BoardTemplate, title: string): Board
     id: newId(),
     title: list.title,
     isDone: list.isDone,
-    cards: list.cards.map((cardTitle) => ({
-      id: newId(),
-      title: cardTitle,
-      createdAt: nowIso(),
-    })),
+    cards: list.cards.map((cardTitle) => emptyCard(cardTitle)),
   }));
 
   return {
     id: newId(),
     title: title.trim() || template.name,
+    labels: [],
     lists,
     createdAt: nowIso(),
     updatedAt: nowIso(),
@@ -85,84 +91,146 @@ export function boardFromTemplate(template: BoardTemplate, title: string): Board
 
 /**
  * Dados de exemplo do modo demo.
- * Mostram o app funcionando sem precisar criar conta.
+ * Mostram o app funcionando sem precisar criar conta — já com os
+ * recursos da Etapa 2: prazos relativos a hoje, etiquetas,
+ * prioridade, checklist e comentários.
  */
 export function demoBoards(): Board[] {
-  const card = (title: string, label?: string) => ({
-    id: newId(),
-    title,
-    label,
-    createdAt: nowIso(),
-  });
+  const hoursAgo = (hours: number) =>
+    new Date(Date.now() - hours * 3_600_000).toISOString();
+
+  const dev: Label = { id: newId(), name: 'Dev', color: 'violet' };
+  const ux: Label = { id: newId(), name: 'UX', color: 'teal' };
+  const deploy: Label = { id: newId(), name: 'Deploy', color: 'blue' };
+  const login: Label = { id: newId(), name: 'Login', color: 'pink' };
+
+  const dragCard: Card = {
+    ...emptyCard('Arrastar cartões entre colunas'),
+    description:
+      'Arrastar pelo toque sem brigar com a rolagem das colunas. Testar no Android com uma mão só.',
+    dueDate: dayKeyFromToday(0),
+    priority: 'high',
+    labelIds: [dev.id, ux.id],
+    checklist: [
+      { id: newId(), text: 'Arrastar entre colunas', done: true },
+      { id: newId(), text: 'Rolagem automática na borda', done: true },
+      { id: newId(), text: 'Testar com uma mão', done: false },
+    ],
+    comments: [
+      {
+        id: newId(),
+        authorId: 'demo',
+        authorName: 'Você (demo)',
+        text: 'Ficou suave no celular.',
+        createdAt: hoursAgo(2),
+      },
+    ],
+  };
+
+  const publishCard: Card = {
+    ...emptyCard('Publicar a demo'),
+    description: 'Subir a versão de demonstração para mostrar no portfólio.',
+    dueDate: dayKeyFromToday(1),
+    priority: 'medium',
+    labelIds: [deploy.id],
+    checklist: [
+      { id: newId(), text: 'Gerar a versão final', done: false },
+      { id: newId(), text: 'Testar o link no celular', done: false },
+    ],
+  };
+
+  const readmeCard: Card = {
+    ...emptyCard('Escrever o README'),
+    dueDate: dayKeyFromToday(-1),
+    priority: 'low',
+  };
+
+  const googleCard: Card = {
+    ...emptyCard('Entrar com Google'),
+    description: 'Ativar o login real com o projeto gratuito do Supabase.',
+    dueDate: dayKeyFromToday(3),
+    labelIds: [login.id],
+  };
+
+  const estudo: Label = { id: newId(), name: 'Estudo', color: 'green' };
 
   return [
     {
       id: newId(),
       title: 'Portfólio',
+      labels: [dev, ux, deploy, login],
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [
-        {
-          id: newId(),
-          title: 'A fazer',
-          cards: [card('Publicar a demo', 'Deploy'), card('Escrever o README')],
-        },
-        {
-          id: newId(),
-          title: 'Fazendo',
-          cards: [
-            card('Arrastar cartões entre colunas', 'Dev'),
-            card('Entrar com Google', 'Login'),
-          ],
-        },
+        { id: newId(), title: 'A fazer', cards: [publishCard, readmeCard] },
+        { id: newId(), title: 'Fazendo', cards: [dragCard, googleCard] },
         {
           id: newId(),
           title: 'Revisão',
-          cards: [card('Testar no Android')],
+          cards: [{ ...emptyCard('Testar no Android'), labelIds: [ux.id] }],
         },
         {
           id: newId(),
           title: 'Feito',
           isDone: true,
-          cards: [card('Criar repositório'), card('Definir o estilo')],
+          cards: [emptyCard('Criar repositório'), emptyCard('Definir o estilo')],
         },
       ],
     },
     {
       id: newId(),
       title: 'Estudos',
+      labels: [estudo],
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [
         {
           id: newId(),
           title: 'A fazer',
-          cards: [card('Revisar TypeScript'), card('Exercícios de React')],
+          cards: [
+            {
+              ...emptyCard('Revisar TypeScript'),
+              dueDate: dayKeyFromToday(2),
+              labelIds: [estudo.id],
+            },
+            emptyCard('Exercícios de React'),
+          ],
         },
         {
           id: newId(),
           title: 'Fazendo',
-          cards: [card('Curso de Supabase')],
+          cards: [
+            {
+              ...emptyCard('Curso de Supabase'),
+              priority: 'medium',
+              checklist: [
+                { id: newId(), text: 'Autenticação', done: true },
+                { id: newId(), text: 'Banco de dados', done: false },
+                { id: newId(), text: 'Tempo real', done: false },
+              ],
+            },
+          ],
         },
         { id: newId(), title: 'Revisão', cards: [] },
         {
           id: newId(),
           title: 'Feito',
           isDone: true,
-          cards: [card('Configurar o ambiente')],
+          cards: [emptyCard('Configurar o ambiente')],
         },
       ],
     },
     {
       id: newId(),
       title: 'Pessoal',
+      labels: [],
       createdAt: nowIso(),
       updatedAt: nowIso(),
       lists: [
         {
           id: newId(),
           title: 'A fazer',
-          cards: [card('Planejar a viagem')],
+          cards: [{ ...emptyCard('Planejar a viagem'), dueDate: dayKeyFromToday(7) }],
         },
         { id: newId(), title: 'Fazendo', cards: [] },
         { id: newId(), title: 'Revisão', cards: [] },
@@ -170,7 +238,7 @@ export function demoBoards(): Board[] {
           id: newId(),
           title: 'Feito',
           isDone: true,
-          cards: [card('Organizar as fotos')],
+          cards: [emptyCard('Organizar as fotos')],
         },
       ],
     },

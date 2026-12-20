@@ -1,16 +1,73 @@
 /**
- * Modelo de dados do FlowBoard (Etapa 1).
+ * Modelo de dados do FlowBoard (Etapas 1 e 2).
  *
  * Na Etapa 3, estas mesmas entidades passam a viver no Supabase
- * (tabelas `boards`, `lists` e `cards`), então os nomes já seguem
- * o formato que será usado no banco.
+ * (tabelas `boards`, `lists`, `cards`, `labels`...), então os nomes
+ * já seguem o formato que será usado no banco.
  */
+
+export type Priority = 'low' | 'medium' | 'high';
+
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  low: 'Baixa',
+  medium: 'Média',
+  high: 'Alta',
+};
+
+/**
+ * Paleta fixa das etiquetas — sem laranja/coral, seguindo a
+ * identidade aprovada. Vermelho fica reservado ao alerta de prazo.
+ */
+export type LabelColor = 'violet' | 'blue' | 'teal' | 'green' | 'pink' | 'slate';
+
+export const LABEL_COLORS: Record<
+  LabelColor,
+  { name: string; background: string; foreground: string; dot: string }
+> = {
+  violet: { name: 'Roxo', background: '#f1eafd', foreground: '#6d28d9', dot: '#7c3aed' },
+  blue: { name: 'Azul', background: '#e8f0fe', foreground: '#1d4ed8', dot: '#2563eb' },
+  teal: { name: 'Verde-petróleo', background: '#e6f4f1', foreground: '#0f766e', dot: '#0f766e' },
+  green: { name: 'Verde', background: '#e7f6ec', foreground: '#15803d', dot: '#16a34a' },
+  pink: { name: 'Rosa', background: '#fdeef4', foreground: '#be185d', dot: '#db2777' },
+  slate: { name: 'Cinza', background: '#eef0f4', foreground: '#475569', dot: '#64748b' },
+};
+
+/** Etiqueta reutilizável dentro de um quadro. */
+export interface Label {
+  id: string;
+  name: string;
+  color: LabelColor;
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/**
+ * Comentário de um cartão. `authorId`/`authorName` já preparam a
+ * colaboração da Etapa 3, quando várias pessoas comentam no quadro.
+ */
+export interface CardComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+}
 
 export interface Card {
   id: string;
   title: string;
-  /** Etiqueta curta exibida no cartão (ex.: "Dev", "Login"). */
-  label?: string;
+  description: string;
+  /** Prazo no formato AAAA-MM-DD (sem hora), ou null. */
+  dueDate: string | null;
+  priority: Priority | null;
+  /** Ids das etiquetas do quadro aplicadas neste cartão. */
+  labelIds: string[];
+  checklist: ChecklistItem[];
+  comments: CardComment[];
   createdAt: string;
 }
 
@@ -19,7 +76,7 @@ export interface BoardList {
   title: string;
   /**
    * Marca a lista de conclusão (ex.: "Feito"). Cartões nela contam
-   * para o progresso do quadro.
+   * para o progresso do quadro e não geram alerta de prazo.
    */
   isDone?: boolean;
   cards: Card[];
@@ -28,6 +85,8 @@ export interface BoardList {
 export interface Board {
   id: string;
   title: string;
+  /** Etiquetas reutilizáveis deste quadro. */
+  labels: Label[];
   lists: BoardList[];
   createdAt: string;
   updatedAt: string;
@@ -37,6 +96,12 @@ export interface Board {
 export type Session =
   | { kind: 'demo' }
   | { kind: 'user'; email: string | null; name: string | null };
+
+/** Identidade usada como autora de comentários. */
+export interface CurrentUser {
+  id: string;
+  name: string;
+}
 
 /** Telas principais do app (navegação inferior + quadro aberto). */
 export type Screen =
@@ -55,4 +120,19 @@ export function newId(): string {
 
 export function nowIso(): string {
   return new Date().toISOString();
+}
+
+/** Cartão novo com todos os campos da Etapa 2 vazios. */
+export function emptyCard(title: string): Card {
+  return {
+    id: newId(),
+    title,
+    description: '',
+    dueDate: null,
+    priority: null,
+    labelIds: [],
+    checklist: [],
+    comments: [],
+    createdAt: nowIso(),
+  };
 }

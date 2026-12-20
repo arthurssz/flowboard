@@ -1,15 +1,90 @@
 import { useCallback, useEffect, useState } from 'react';
 import { boardFromTemplate, demoBoards, type BoardTemplate } from '../data/templates';
-import { newId, nowIso, type Board } from '../types';
+import {
+  emptyCard,
+  newId,
+  nowIso,
+  type Board,
+  type Card,
+  type Label,
+  type LabelColor,
+} from '../types';
 
 /**
- * Estado dos quadros na Etapa 1.
+ * Estado dos quadros (Etapas 1 e 2).
  *
  * Os dados vivem no aparelho (localStorage), o que faz o modo demo
  * funcionar 100% offline e sem conta. Na Etapa 3, este hook passa a
  * sincronizar com o Supabase mantendo a mesma interface para as telas.
  */
 const STORAGE_KEY = 'flowboard.boards.v1';
+
+/** Formato antigo (Etapa 1) de um cartão salvo no aparelho. */
+interface LegacyCard extends Partial<Card> {
+  id: string;
+  title: string;
+  /** Etiqueta curta em texto, usada antes das etiquetas por quadro. */
+  label?: string;
+}
+
+/**
+ * Normaliza quadros salvos por versões anteriores: preenche os
+ * campos novos da Etapa 2 e converte a etiqueta em texto da
+ * Etapa 1 numa etiqueta reutilizável do quadro.
+ */
+export function normalizeBoards(raw: unknown): Board[] {
+  if (!Array.isArray(raw)) return [];
+
+  return raw.map((rawBoard) => {
+    const board = rawBoard as Partial<Board> & { lists?: unknown };
+    const labels: Label[] = Array.isArray(board.labels) ? [...board.labels] : [];
+
+    const labelIdFor = (name: string): string => {
+      const existing = labels.find(
+        (label) => label.name.toLowerCase() === name.toLowerCase(),
+      );
+      if (existing) return existing.id;
+      const created: Label = { id: newId(), name, color: 'violet' };
+      labels.push(created);
+      return created.id;
+    };
+
+    const lists = (Array.isArray(board.lists) ? board.lists : []).map((rawList) => {
+      const list = rawList as Board['lists'][number];
+      const cards = (Array.isArray(list.cards) ? list.cards : []).map(
+        (rawCard: LegacyCard): Card => {
+          const labelIds = Array.isArray(rawCard.labelIds)
+            ? [...rawCard.labelIds]
+            : [];
+          if (rawCard.label && labelIds.length === 0) {
+            labelIds.push(labelIdFor(rawCard.label));
+          }
+          return {
+            id: rawCard.id ?? newId(),
+            title: rawCard.title ?? 'Sem título',
+            description: rawCard.description ?? '',
+            dueDate: rawCard.dueDate ?? null,
+            priority: rawCard.priority ?? null,
+            labelIds,
+            checklist: Array.isArray(rawCard.checklist) ? rawCard.checklist : [],
+            comments: Array.isArray(rawCard.comments) ? rawCard.comments : [],
+            createdAt: rawCard.createdAt ?? nowIso(),
+          };
+        },
+      );
+      return { ...list, cards };
+    });
+
+    return {
+      id: board.id ?? newId(),
+      title: board.title ?? 'Quadro',
+      labels,
+      lists,
+      createdAt: board.createdAt ?? nowIso(),
+      updatedAt: board.updatedAt ?? nowIso(),
+    };
+  });
+}
 
 function loadBoards(): Board[] {
   try {
@@ -18,8 +93,7 @@ function loadBoards(): Board[] {
       // Primeira visita: começa com os quadros de exemplo do modo demo.
       return demoBoards();
     }
-    const parsed = JSON.parse(raw) as Board[];
-    return Array.isArray(parsed) ? parsed : [];
+    return normalizeBoards(JSON.parse(raw));
   } catch {
     return demoBoards();
   }
@@ -34,7 +108,8 @@ export interface BoardsStore {
   renameList: (boardId: string, listId: string, title: string) => void;
   deleteList: (boardId: string, listId: string) => void;
   addCard: (boardId: string, listId: string, title: string) => void;
-  updateCardTitle: (boardId: string, cardId: string, title: string) => void;
+  /** Atualiza qualquer campo do cartão (autosave do detalhe). */
+  updateCard: (boardId: string, cardId: string, patch: Partial<Card>) => void;
   deleteCard: (boardId: string, cardId: string) => void;
   moveCard: (
     boardId: string,
@@ -42,6 +117,10 @@ export interface BoardsStore {
     toListId: string,
     toIndex: number,
   ) => void;
+  /** Cria uma etiqueta no quadro e devolve o id dela. */
+  createLabel: (boardId: string, name: string, color: LabelColor) => string;
+  /** Exclui a etiqueta do quadro e de todos os cartões. */
+  deleteLabel: (boardId: string, labelId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -133,13 +212,7 @@ export function useBoards(): BoardsStore {
         ...board,
         lists: board.lists.map((list) =>
           list.id === listId
-            ? {
-                ...list,
-                cards: [
-                  ...list.cards,
-                  { id: newId(), title: clean, createdAt: nowIso() },
-                ],
-              }
+            ? { ...list, cards: [...list.cards, emptyCard(clean)] }
             : list,
         ),
       }));
@@ -147,16 +220,14 @@ export function useBoards(): BoardsStore {
     [updateBoard],
   );
 
-  const updateCardTitle = useCallback(
-    (boardId: string, cardId: string, title: string) => {
-      const clean = title.trim();
-      if (!clean) return;
+  const updateCard = useCallback(
+    (boardId: string, cardId: string, patch: Partial<Card>) => {
       updateBoard(boardId, (board) => ({
         ...board,
         lists: board.lists.map((list) => ({
           ...list,
           cards: list.cards.map((card) =>
-            card.id === cardId ? { ...card, title: clean } : card,
+            card.id === cardId ? { ...card, ...patch } : card,
           ),
         })),
       }));
@@ -206,6 +277,35 @@ export function useBoards(): BoardsStore {
     [updateBoard],
   );
 
+  const createLabel = useCallback(
+    (boardId: string, name: string, color: LabelColor) => {
+      const label: Label = { id: newId(), name: name.trim(), color };
+      updateBoard(boardId, (board) => ({
+        ...board,
+        labels: [...board.labels, label],
+      }));
+      return label.id;
+    },
+    [updateBoard],
+  );
+
+  const deleteLabel = useCallback(
+    (boardId: string, labelId: string) => {
+      updateBoard(boardId, (board) => ({
+        ...board,
+        labels: board.labels.filter((label) => label.id !== labelId),
+        lists: board.lists.map((list) => ({
+          ...list,
+          cards: list.cards.map((card) => ({
+            ...card,
+            labelIds: card.labelIds.filter((id) => id !== labelId),
+          })),
+        })),
+      }));
+    },
+    [updateBoard],
+  );
+
   const resetDemoData = useCallback(() => {
     setBoards(demoBoards());
   }, []);
@@ -219,9 +319,11 @@ export function useBoards(): BoardsStore {
     renameList,
     deleteList,
     addCard,
-    updateCardTitle,
+    updateCard,
     deleteCard,
     moveCard,
+    createLabel,
+    deleteLabel,
     resetDemoData,
   };
 }

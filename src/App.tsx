@@ -113,6 +113,14 @@ export default function App() {
           <BoardScreen
             board={openBoard}
             store={store}
+            currentUser={
+              session.kind === 'user'
+                ? {
+                    id: session.email ?? 'user',
+                    name: session.name ?? session.email ?? 'Você',
+                  }
+                : { id: 'demo', name: 'Você (demo)' }
+            }
             onBack={() => setScreen({ name: 'boards' })}
           />
         ) : (

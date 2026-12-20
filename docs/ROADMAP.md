@@ -13,13 +13,14 @@ implementação.
 - [x] Modelos prontos: pessoal, estudos, trabalho e em branco
 - [x] Modo demonstração sem login, com dados salvos no aparelho
 
-## Etapa 2 — Cartões completos
-- [ ] Detalhe do cartão: descrição e prazo
-- [ ] Etiquetas e prioridade
-- [ ] Checklist dentro do cartão
-- [ ] Comentários
-- [ ] Busca e filtros
-- [ ] Avisos de prazo dentro do app
+## Etapa 2 — Cartões completos ✅
+- [x] Detalhe do cartão com salvamento automático: descrição e prazo
+      inteligente ("Hoje", "Amanhã", "Atrasado há 2d")
+- [x] Etiquetas coloridas reutilizáveis por quadro e prioridade
+- [x] Checklist dentro do cartão, com progresso
+- [x] Comentários (modelo pronto para a colaboração da Etapa 3)
+- [x] Busca e filtros dentro do quadro (arrastar pausa durante o filtro)
+- [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 
 ## Etapa 3 — Colaboração
 - [ ] Convite por e-mail e por link

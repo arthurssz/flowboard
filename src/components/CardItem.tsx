@@ -1,24 +1,97 @@
-import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { Card } from '../types';
+import { dueInfo } from '../lib/dates';
+import { LABEL_COLORS, PRIORITY_LABELS, type Card, type Label } from '../types';
+
+interface CardFaceProps {
+  card: Card;
+  labels: Label[];
+  done?: boolean;
+}
+
+/** Conteúdo visível do cartão: etiquetas, título e metadados. */
+export function CardFace({ card, labels, done }: CardFaceProps) {
+  const cardLabels = labels.filter((label) => card.labelIds.includes(label.id));
+  const checklistDone = card.checklist.filter((item) => item.done).length;
+  const due = card.dueDate ? dueInfo(card.dueDate, done) : null;
+
+  const hasMeta = due !== null || card.checklist.length > 0 || card.comments.length > 0;
+
+  return (
+    <>
+      {(cardLabels.length > 0 || card.priority) && (
+        <span className="card-chips">
+          {cardLabels.map((label) => (
+            <span
+              key={label.id}
+              className="card-label"
+              style={{
+                background: LABEL_COLORS[label.color].background,
+                color: LABEL_COLORS[label.color].foreground,
+              }}
+            >
+              {label.name}
+            </span>
+          ))}
+          {card.priority && (
+            <span className={`card-priority card-priority-${card.priority}`}>
+              {card.priority === 'high' ? 'Prioridade alta' : PRIORITY_LABELS[card.priority]}
+            </span>
+          )}
+        </span>
+      )}
+
+      <span className={done ? 'card-title card-title-done' : 'card-title'}>
+        {card.title}
+      </span>
+
+      {hasMeta && (
+        <span className="card-meta">
+          {due && <span className={`card-due card-due-${due.tone}`}>{due.label}</span>}
+          {card.checklist.length > 0 && (
+            <span
+              className={
+                checklistDone === card.checklist.length
+                  ? 'card-meta-item card-meta-complete'
+                  : 'card-meta-item'
+              }
+            >
+              ✓ {checklistDone}/{card.checklist.length}
+            </span>
+          )}
+          {card.comments.length > 0 && (
+            <span className="card-meta-item">
+              💬 {card.comments.length}
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
 
 interface CardItemProps {
   card: Card;
   listId: string;
+  labels: Label[];
   done?: boolean;
-  onRename: (cardId: string, title: string) => void;
-  onDelete: (cardId: string) => void;
+  /** Com filtro ativo o arrastar pausa (ver BoardScreen). */
+  dragDisabled?: boolean;
+  onOpen: (cardId: string) => void;
 }
 
 /**
- * Cartão do Kanban: arrastável (mouse e toque) e editável ao tocar.
- * O detalhe completo (descrição, prazo, checklist) chega na Etapa 2.
+ * Cartão do Kanban: arrastável (mouse e toque) e, ao tocar,
+ * abre o detalhe completo da Etapa 2.
  */
-export function CardItem({ card, listId, done, onRename, onDelete }: CardItemProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(card.title);
-
+export function CardItem({
+  card,
+  listId,
+  labels,
+  done,
+  dragDisabled,
+  onOpen,
+}: CardItemProps) {
   const {
     attributes,
     listeners,
@@ -26,90 +99,44 @@ export function CardItem({ card, listId, done, onRename, onDelete }: CardItemPro
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: card.id, data: { type: 'card', listId } });
+  } = useSortable({
+    id: card.id,
+    data: { type: 'card', listId },
+    disabled: dragDisabled,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
-  function save() {
-    if (draft.trim()) onRename(card.id, draft);
-    setEditing(false);
-  }
-
-  if (editing) {
-    return (
-      <li className="card card-editing">
-        <textarea
-          className="card-input"
-          value={draft}
-          rows={3}
-          maxLength={200}
-          autoFocus
-          aria-label="Título do cartão"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              save();
-            }
-            if (event.key === 'Escape') setEditing(false);
-          }}
-        />
-        <div className="card-edit-actions">
-          <button type="button" className="btn btn-primary btn-small" onClick={save}>
-            Salvar
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={() => setEditing(false)}
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger-ghost btn-small"
-            onClick={() => onDelete(card.id)}
-          >
-            Excluir
-          </button>
-        </div>
-      </li>
-    );
-  }
+  const className = [
+    'card',
+    isDragging ? 'card-dragging' : '',
+    dragDisabled ? 'card-static' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <li
       ref={setNodeRef}
       style={style}
-      className={isDragging ? 'card card-dragging' : 'card'}
+      className={className}
       {...attributes}
       {...listeners}
-      onClick={() => {
-        setDraft(card.title);
-        setEditing(true);
-      }}
+      onClick={() => onOpen(card.id)}
     >
-      {card.label && (
-        <span className={done ? 'card-label card-label-done' : 'card-label'}>
-          {card.label}
-        </span>
-      )}
-      <span className={done ? 'card-title card-title-done' : 'card-title'}>
-        {card.title}
-      </span>
+      <CardFace card={card} labels={labels} done={done} />
     </li>
   );
 }
 
 /** Versão visual do cartão enquanto ele é arrastado. */
-export function CardOverlay({ card }: { card: Card }) {
+export function CardOverlay({ card, labels }: { card: Card; labels: Label[] }) {
   return (
     <div className="card card-overlay">
-      {card.label && <span className="card-label">{card.label}</span>}
-      <span className="card-title">{card.title}</span>
+      <CardFace card={card} labels={labels} />
     </div>
   );
 }
