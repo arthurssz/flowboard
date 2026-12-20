@@ -178,3 +178,14 @@ test('alvos, zoom, fonte grande e foco do importador não regridem', () => {
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.doesNotMatch(read('../../index.html'), /user-scalable\s*=\s*no|maximum-scale/i);
 });
+
+test('título do quadro somente leitura não quebra uma letra por linha', () => {
+  const css = read('../styles.css');
+  const board = read('../components/BoardScreen.tsx');
+  assert.match(board, /board-title board-title-static/);
+  assert.match(css, /\.screen-board \.screen-header \{[^}]*flex-wrap: wrap;/s);
+  assert.match(css, /\.board-heading \{[^}]*flex: 1 1 12rem;[^}]*min-width: min\(12rem, calc\(100% - 52px\)\);/s);
+  assert.match(css, /\.board-header-actions \{[^}]*flex-wrap: wrap;[^}]*flex: 0 1 auto;[^}]*min-width: 0;/s);
+  assert.match(css, /\.board-title,\s*\.column-name \{[^}]*width: 100%;[^}]*overflow-wrap: break-word;[^}]*word-break: normal;/s);
+  assert.doesNotMatch(css, /\.board-title,\s*\.column-name \{[^}]*overflow-wrap: anywhere;/s);
+});

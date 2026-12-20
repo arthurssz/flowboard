@@ -517,8 +517,11 @@ ul {
 }
 
 .board-heading {
-  flex: 1;
-  min-width: 0;
+  /* Não deixe avatares/Compartilhar/histórico espremerem o título até
+     uma letra por linha: abaixo desta largura útil, as ações quebram
+     para a linha seguinte do cabeçalho. */
+  flex: 1 1 12rem;
+  min-width: min(12rem, calc(100% - 52px));
 }
 
 .board-title {
@@ -1586,15 +1589,19 @@ ul {
 .board-header-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .board-share-button {
   width: auto;
   min-height: 40px;
   padding: 8px 14px;
+  white-space: nowrap;
 }
 
 .member-avatars {
@@ -2328,21 +2335,34 @@ textarea:focus-visible,
  * - campos com fonte >= 16px para não disparar zoom automático ao focar;
  * - reflow em telas estreitas/fonte grande e foco sólido bem visível.
  */
+.screen-board .screen-header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
 .board-heading-title {
   margin: 0;
   min-width: 0;
   font-size: inherit;
+  overflow-wrap: break-word;
 }
 .board-title,
 .column-name {
   display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: anywhere;
+  /* break-word preserva a largura da maior palavra no cálculo flex;
+     anywhere permitia encolher o título até uma letra por linha. */
+  overflow-wrap: break-word;
+  word-break: normal;
   line-height: 1.2;
+}
+.board-heading .screen-subtitle {
+  overflow-wrap: break-word;
 }
 .column-heading {
   display: flex;
