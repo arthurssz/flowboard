@@ -5,7 +5,7 @@
  * Uma versão nova espera a pessoa confirmar no aviso do app; o worker não
  * troca o código no meio de uma edição com skipWaiting automático.
  */
-const CACHE_VERSION = 'flowboard-v5-2026-12-20';
+const CACHE_VERSION = 'flowboard-v6-2026-12-20';
 const APP_SHELL = [
   '/',
   '/index.html',

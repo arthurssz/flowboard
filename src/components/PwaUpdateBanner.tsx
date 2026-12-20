@@ -54,7 +54,7 @@ export function PwaUpdateBanner() {
 
     const register = () => {
       void navigator.serviceWorker
-        .register('/sw.js')
+        .register('/sw.js', { updateViaCache: 'none' })
         .then((nextRegistration) => {
           if (cancelled) return;
           registration = nextRegistration;
