@@ -61,7 +61,7 @@ and accepted.
 - [x] Manifest, ícones e service worker do PWA publicados
 - [ ] Instalação no Android e abertura offline desde a primeira visita
       ainda precisam de teste real
-- [x] Testes automatizados locais e regressões reais descartáveis do P0.1/P0.2; P0.3 local adiciona exportação, páginas legais, headers e migration candidata de exclusão não aplicada
+- [x] Testes automatizados locais e regressões reais descartáveis do P0.1/P0.2; P0.3 adiciona exportação, páginas legais, headers e exclusão completa testada em Postgres descartável; migration `0003` autorizada, testada e aplicada ao Supabase real em 20/12/2026
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 

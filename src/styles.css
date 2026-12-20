@@ -2137,3 +2137,7 @@ select:focus-visible {
 .legal-links a { color: var(--violet-dark); text-underline-offset: 3px; }
 .login-legal-links { text-align: center; margin: 16px 0 0; }
 .btn-danger-outline { color: var(--danger); border-color: #f3c2c2; }
+
+.delete-account { display: grid; gap: 10px; margin-top: 14px; }
+.delete-account-label { font-weight: 700; }
+.delete-account .text-input { width: 100%; }

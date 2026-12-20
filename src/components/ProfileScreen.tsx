@@ -14,6 +14,7 @@ interface ProfileScreenProps {
   onResetDemoData: () => void;
   onEraseDemoData: () => void;
   onExportData: () => Promise<FlowBoardDataExport>;
+  onDeleteAccount: (confirmation: string) => Promise<void>;
   onOpenFocus: () => void;
 }
 
@@ -26,12 +27,16 @@ export function ProfileScreen({
   onResetDemoData,
   onEraseDemoData,
   onExportData,
+  onDeleteAccount,
   onOpenFocus,
 }: ProfileScreenProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [confirmingErase, setConfirmingErase] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { canInstall, installed, install } = usePwaInstall();
   const isDemo = session.kind === 'demo';
   const displayName = isDemo ? 'Modo demo' : (session.name ?? 'Sua conta');
@@ -55,6 +60,20 @@ export function ProfileScreen({
       setPrivacyNotice('Não consegui exportar agora. Verifique a conexão e tente novamente.');
     } finally {
       setExporting(false);
+    }
+  }
+
+  async function deleteAccount() {
+    if (deletingAccount || deleteConfirmation !== 'EXCLUIR') return;
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      await onDeleteAccount(deleteConfirmation);
+    } catch {
+      setDeleteError(
+        'Não consegui excluir sua conta agora. Nada foi apagado por esta tentativa; verifique a conexão e tente novamente.',
+      );
+      setDeletingAccount(false);
     }
   }
 
@@ -157,13 +176,37 @@ export function ProfileScreen({
             </button>
           </>
         ) : (
-          <p>
-            A exclusão completa da conta ainda não está disponível no app: ela exige
-            uma função segura no servidor para apagar conta, quadros próprios,
-            participações e anonimizar registros compartilhados. Não tratamos sair
-            da conta como exclusão. O canal do titular ainda precisa ser definido
-            antes de abrir o FlowBoard para outras pessoas.
-          </p>
+          <div className="delete-account">
+            <p>
+              Excluir a conta apaga seus quadros próprios, participações, perfil e
+              login do FlowBoard, e anonimiza sua autoria em quadros de outras
+              pessoas. Isso não apaga sua conta do Google. Recomendamos exportar
+              seus dados antes. Esta ação é irreversível.
+            </p>
+            <label className="delete-account-label" htmlFor="delete-account-confirmation">
+              Digite EXCLUIR para confirmar
+            </label>
+            <input
+              id="delete-account-confirmation"
+              className="text-input"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              value={deleteConfirmation}
+              disabled={deletingAccount}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              placeholder="EXCLUIR"
+            />
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={deletingAccount || deleteConfirmation !== 'EXCLUIR'}
+              onClick={() => void deleteAccount()}
+            >
+              {deletingAccount ? 'Excluindo conta…' : 'Excluir minha conta definitivamente'}
+            </button>
+            {deleteError && <p className="stats-note" role="alert">{deleteError}</p>}
+          </div>
         )}
       </section>
 

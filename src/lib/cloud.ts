@@ -387,3 +387,14 @@ export async function declineEmailInvite(
   });
   if (error) throw error;
 }
+
+/** Exclui a própria conta no servidor (migration 0003). Irreversível. */
+export async function deleteMyAccount(
+  supabase: SupabaseClient,
+  confirmation: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_account', {
+    p_confirmation: confirmation,
+  });
+  if (error) throw error;
+}

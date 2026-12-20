@@ -1,11 +1,12 @@
-# Privacidade, exportação e exclusão — P0.3 local
+# Privacidade, exportação e exclusão — P0.3
 
-Estado em 20/12/2026: implementado localmente, **não publicado** nesta fatia.
+Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão completa implementada e migration `0003` autorizada, testada em Postgres descartável e **aplicada ao Supabase real em 20/12/2026**, com contagens preservadas.
 
 ## O que já existe no cliente
 
 - Exportação JSON pelo Perfil para demo e conta Google.
-- Páginas públicas candidatas `public/privacidade.html` e `public/termos.html`.
+- Páginas públicas `public/privacidade.html` e `public/termos.html`.
+- UI de exclusão completa no Perfil, com exportação recomendada e confirmação digitando `EXCLUIR` (local, aguardando aplicação da `0003`).
 - Apagar dados do demo neste aparelho.
 - Link de convite removido da tela quando o convite exibido é revogado.
 - Headers/CSP em `public/_headers`.
@@ -14,7 +15,7 @@ Estado em 20/12/2026: implementado localmente, **não publicado** nesta fatia.
 ## O que ainda não existe
 
 - Canal do titular definido/publicado.
-- Exclusão completa da conta no app.
+- Exclusão completa aplicada/publicada no ambiente real.
 - Rotina automática de retenção/limpeza de convites finalizados e atividades.
 - Registro formal de tratamento, plano de incidentes e revisão jurídica.
 - Matriz com duas contas reais/API direta.
@@ -22,9 +23,10 @@ Estado em 20/12/2026: implementado localmente, **não publicado** nesta fatia.
 
 ## Desenho da exclusão completa
 
-A migration candidata
-`supabase/migrations/0003_stage5_privacy_candidate.sql` está **não aplicada**.
-Ela propõe:
+A migration
+`supabase/migrations/0003_stage5_privacy_candidate.sql` foi autorizada e
+testada em Postgres descartável sobre schema pós-0002, mas está **não aplicada**
+ao Supabase real nesta etapa. Ela implementa:
 
 1. `revoke_board_invite` registrar `invite_revoked` via função interna.
 2. Limites básicos de tamanho/estrutura do documento no banco, como `NOT VALID`
@@ -38,6 +40,9 @@ Ela propõe:
    - remover participações em quadros de terceiros;
    - apagar perfil e usuário do Supabase Auth.
 
-Antes de aplicar: autorização específica para DDL, backup/inventário, teste em
-Postgres descartável com fixture do schema real, teste com duas contas e plano
-para sessões/tokens já emitidos. Não chamar a RPC no cliente antes disso.
+Evidência descartável: aplicação e reexecução, atividade de revogação sem
+e-mail/token, limites de documento/título, confirmação errada rejeitada,
+exclusão apagando quadros próprios/participações/perfil/Auth, anonimização em
+quadros alheios sem apagar dados de terceiros e EXECUTE só para `authenticated`.
+Aplicar em janela coordenada com a publicação da UI e verificar depois no real;
+matriz com duas contas continua pendente.

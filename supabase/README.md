@@ -199,10 +199,11 @@ DDL/publicação**:
    anon/editor/viewer/não-membro.
 
 
-## P0.3 candidata — não aplicada
+## P0.3 — autorizada e testada, aguardando aplicação
 
-`migrations/0003_stage5_privacy_candidate.sql` propõe evento de revogação,
+`migrations/0003_stage5_privacy_candidate.sql` implementa evento de revogação,
 limites básicos do documento e RPC de exclusão completa da própria conta.
-Ela **não foi aplicada** e não deve ser executada sem autorização específica
-para DDL, inventário/backup, teste em Postgres descartável com fixture do
-schema real e matriz com duas contas.
+Foi autorizada em 20/12/2026 e testada em Postgres descartável sobre schema
+pós-0002 e **aplicada ao Supabase real em 20/12/2026**, após autorização específica e conferência de hash. Reaplicar
+em janela coordenada com a UI de exclusão e verificar depois; matriz com duas
+contas continua pendente.

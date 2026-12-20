@@ -10,6 +10,7 @@ import { ProfileScreen } from './components/ProfileScreen';
 import { usePomodoro } from './hooks/usePomodoro';
 import { formatTimer } from './lib/pomodoro';
 import { getSupabase, isSupabaseConfigured } from './lib/supabase';
+import { deleteMyAccount } from './lib/cloud';
 import { useBoards } from './store/useBoards';
 import { useCloudBoards } from './store/useCloudBoards';
 import type { Screen, Session } from './types';
@@ -179,6 +180,42 @@ export default function App() {
     setSessionNotice(null);
     setSession(null);
     setScreen({ name: 'boards' });
+  }
+
+  async function deleteAccount(confirmation: string) {
+    if (session?.kind !== 'user') throw new Error('Sem sessão Google ativa.');
+    const supabase = await getSupabase();
+    if (!supabase) throw new Error('Supabase indisponível.');
+    await deleteMyAccount(supabase, confirmation);
+    // Conta já excluída no servidor: limpar dados locais conhecidos e
+    // encerrar a sessão local mesmo se o signOut remoto falhar.
+    try {
+      const knownKeys = [
+        'flowboard.boards.v1',
+        'flowboard.boards.corrupt-backup.v1',
+        'flowboard.syncQueue.v1',
+        'flowboard.syncQueue.corrupt-backup.v1',
+        'flowboard.pomodoro.settings.v1',
+        'flowboard.pomodoro.state.v1',
+        'flowboard.pomodoro.history.v1',
+      ];
+      for (const key of knownKeys) localStorage.removeItem(key);
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('flowboard.migrationDismissed.')) {
+          localStorage.removeItem(key);
+        }
+      }
+      sessionStorage.removeItem(PENDING_INVITE_KEY);
+    } catch { /* limpeza local é best-effort após exclusão no servidor */ }
+    pomodoro.clearLocalData();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch { /* usuário já não existe no Auth */ }
+    setPendingInvite(null);
+    setSession(null);
+    setScreen({ name: 'boards' });
+    setSessionNotice('Sua conta e seus dados do FlowBoard foram excluídos.');
   }
 
   if (checkingSession) {
@@ -413,6 +450,7 @@ export default function App() {
             pomodoro.clearLocalData();
           }}
           onExportData={() => store.exportData(session, pomodoro.history)}
+          onDeleteAccount={deleteAccount}
           onOpenFocus={() => setScreen({ name: 'focus' })}
         />
       )}
