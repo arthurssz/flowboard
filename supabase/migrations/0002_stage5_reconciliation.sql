@@ -8,7 +8,10 @@
 -- Decisões centrais:
 --   * Colunas canônicas e legadas coexistem e são sincronizadas:
 --     profiles.display_name/name, board_members.joined_at/created_at,
---     board_invites.created_by/invited_by e status/timestamps.
+--     board_invites.created_by/invited_by, status/timestamps e
+--     activity_log.type/message/metadata com action/detail legados.
+--   * boards.updated_by legado é preservado e preenchido pelo trigger
+--     a partir de auth.uid() quando há sessão, sem grant de escrita.
 --   * Membros, convites e atividade são gerenciados por RPCs estreitas
 --     security definer. O app não insere membro/convite/atividade
 --     diretamente, nem lê e-mail de colegas pela lista de membros.
@@ -25,8 +28,10 @@
 -- Como aplicar (somente com autorização explícita para DDL):
 -- Supabase Dashboard > SQL Editor > cole o arquivo inteiro > Run.
 -- O script é transacional: se qualquer etapa falhar, nada é aplicado.
--- Ele também é idempotente para o schema real divergente, para a
--- instalação limpa da 0001 e para uma segunda execução da própria 0002.
+-- Ele também é idempotente para o schema real divergente inventariado
+-- em 20/12/2026, para a instalação limpa da 0001 e para uma segunda
+-- execução da própria 0002. Esta revisão local ainda não foi aplicada
+-- ao Supabase real.
 -- =====================================================================
 
 begin;
@@ -90,7 +95,8 @@ create table if not exists public.boards (
   document jsonb not null default '{"labels": [], "lists": []}'::jsonb,
   version bigint not null default 1,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users (id) on delete set null
 );
 
 create table if not exists public.board_members (
@@ -128,6 +134,8 @@ create table if not exists public.activity_log (
   type text not null,
   message text not null,
   metadata jsonb not null default '{}'::jsonb,
+  action text not null default 'save',
+  detail text,
   created_at timestamptz not null default now()
 );
 
@@ -148,7 +156,8 @@ alter table public.boards
   add column if not exists document jsonb,
   add column if not exists version bigint,
   add column if not exists created_at timestamptz,
-  add column if not exists updated_at timestamptz;
+  add column if not exists updated_at timestamptz,
+  add column if not exists updated_by uuid;
 
 alter table public.board_members
   add column if not exists role text,
@@ -177,6 +186,8 @@ alter table public.activity_log
   add column if not exists type text,
   add column if not exists message text,
   add column if not exists metadata jsonb,
+  add column if not exists action text,
+  add column if not exists detail text,
   add column if not exists created_at timestamptz;
 
 -- ---------------------------------------------------------------------
@@ -244,10 +255,12 @@ begin
       and p.proname in (
         'accept_invite', 'create_invite', 'list_invites', 'revoke_invite',
         'shares_board', 'claim_email_invites', 'protect_board_owner',
+        'can_view_board', 'create_board', 'invite_to_board',
+        'list_my_boards', 'save_board', 'set_updated_at',
         'board_role', 'is_board_member', 'can_edit_board', 'is_board_owner',
         'shares_board_with', 'handle_new_user', 'handle_new_board',
         'touch_board', 'protect_last_owner', 'sync_profile_names',
-        'sync_board_member_timestamps', 'sync_board_invite',
+        'sync_board_member_timestamps', 'sync_board_invite', 'sync_activity_log',
         'current_actor_name', 'board_role_rank', 'log_activity_internal',
         'accept_invite_internal', 'require_authenticated_user',
         'list_board_members', 'list_board_invites', 'create_board_invite',
@@ -284,17 +297,28 @@ declare
   v_validated boolean;
   v_has_violation boolean;
 begin
-  if not exists (
+  -- Se já existe um CHECK com o nome canônico mas definição legada
+  -- (ex.: board_invites.role ainda aceitando 'owner' ou status sem
+  -- 'declined'), a definição nova prevalece. Recriar dentro da mesma
+  -- transação, depois do backfill, não apaga linhas; dado inválido
+  -- legado continua preservado porque o novo check entra NOT VALID.
+  if exists (
     select 1
     from pg_constraint
     where conrelid = format('public.%I', p_table)::regclass
       and conname = p_constraint
+      and contype = 'c'
   ) then
     execute format(
-      'alter table public.%I add constraint %I check (%s) not valid',
-      p_table, p_constraint, p_expression
+      'alter table public.%I drop constraint %I',
+      p_table, p_constraint
     );
   end if;
+
+  execute format(
+    'alter table public.%I add constraint %I check (%s) not valid',
+    p_table, p_constraint, p_expression
+  );
 
   select convalidated into v_validated
   from pg_constraint
@@ -752,15 +776,76 @@ from public.profiles p
 where p.id = a.actor_id
   and (a.actor_name is null or btrim(a.actor_name) = '' or a.actor_name = 'Alguém');
 
+-- action/detail são colunas legadas reais (action NOT NULL com check
+-- próprio no banco inventariado). Elas NÃO são removidas: o backfill
+-- traduz action/detail -> type/message/metadata quando o canônico
+-- está vazio e type/message -> action/detail quando o legado está
+-- vazio/inválido. Valores legados válidos são preservados; o
+-- mapeamento também fica em metadata.legacy_action/legacy_detail.
 update public.activity_log
 set actor_name = coalesce(nullif(btrim(actor_name), ''), 'Alguém'),
-    type = coalesce(nullif(btrim(type), ''), 'automation'),
-    message = coalesce(nullif(btrim(message), ''), 'registrou uma atividade'),
-    metadata = case
-      when metadata is null then '{}'::jsonb
-      when jsonb_typeof(metadata) = 'object' then metadata
-      else jsonb_build_object('legacy_metadata', metadata)
+    type = coalesce(
+      nullif(lower(btrim(coalesce(type, ''))), ''),
+      case lower(btrim(coalesce(action, '')))
+        when 'create' then 'board_created'
+        when 'join' then 'member_joined'
+        when 'invite' then 'invite_created'
+        else 'automation'
+      end
+    ),
+    message = coalesce(
+      nullif(btrim(coalesce(message, '')), ''),
+      nullif(btrim(coalesce(detail, '')), ''),
+      case lower(btrim(coalesce(action, '')))
+        when 'create' then 'criou o quadro'
+        when 'join' then 'entrou no quadro'
+        when 'invite' then 'criou um convite'
+        when 'member_role' then 'alterou o papel de um membro'
+        when 'member_remove' then 'removeu um membro'
+        when 'invite_revoke' then 'revogou um convite'
+        when 'rename' then 'renomeou o quadro'
+        when 'save' then 'salvou alterações no quadro'
+        else 'registrou uma atividade'
+      end
+    ),
+    action = case
+      when lower(btrim(coalesce(action, ''))) in (
+        'create', 'save', 'invite', 'join', 'member_role',
+        'member_remove', 'invite_revoke', 'rename'
+      ) then lower(btrim(action))
+      else case lower(btrim(coalesce(type, '')))
+        when 'board_created' then 'create'
+        when 'member_joined' then 'join'
+        when 'invite_created' then 'invite'
+        else 'save'
+      end
     end,
+    detail = coalesce(
+      nullif(btrim(coalesce(detail, '')), ''),
+      nullif(btrim(coalesce(message, '')), ''),
+      case lower(btrim(coalesce(action, '')))
+        when 'create' then 'criou o quadro'
+        when 'join' then 'entrou no quadro'
+        when 'invite' then 'criou um convite'
+        when 'member_role' then 'alterou o papel de um membro'
+        when 'member_remove' then 'removeu um membro'
+        when 'invite_revoke' then 'revogou um convite'
+        when 'rename' then 'renomeou o quadro'
+        when 'save' then 'salvou alterações no quadro'
+        else 'registrou uma atividade'
+      end
+    ),
+    metadata = (
+      jsonb_build_object(
+        'legacy_action', nullif(lower(btrim(coalesce(action, ''))), ''),
+        'legacy_detail', nullif(btrim(coalesce(detail, '')), '')
+      )
+      || case
+           when metadata is null then '{}'::jsonb
+           when jsonb_typeof(metadata) = 'object' then metadata
+           else jsonb_build_object('legacy_metadata', metadata)
+         end
+    ),
     created_at = coalesce(created_at, now());
 
 -- ---------------------------------------------------------------------
@@ -851,18 +936,30 @@ begin
     raise exception 'FlowBoard 0002: tipo inesperado em activity_log.id (%); migration abortada sem alterar dados.', v_type;
   end if;
 
-  -- Preenche id nulo legado depois do maior id existente.
-  update public.activity_log a
-  set id = base.max_id + numbered.rn
-  from (
-    select ctid, row_number() over (order by created_at nulls last, ctid) as rn
-    from public.activity_log
-    where id is null
-  ) numbered
-  cross join (
-    select coalesce(max(id), 0) as max_id from public.activity_log
-  ) base
-  where a.ctid = numbered.ctid;
+  -- Preenche id nulo legado depois do maior id existente. Em coluna
+  -- GENERATED ALWAYS (schema real), nem mesmo um UPDATE sem linhas é
+  -- aceito pelo Postgres; além disso id é NOT NULL nesse desenho.
+  if exists (select 1 from public.activity_log where id is null)
+     and not exists (
+       select 1
+       from pg_attribute
+       where attrelid = 'public.activity_log'::regclass
+         and attname = 'id'
+         and attidentity = 'a'
+         and not attisdropped
+     ) then
+    update public.activity_log a
+    set id = base.max_id + numbered.rn
+    from (
+      select ctid, row_number() over (order by created_at nulls last, ctid) as rn
+      from public.activity_log
+      where id is null
+    ) numbered
+    cross join (
+      select coalesce(max(id), 0) as max_id from public.activity_log
+    ) base
+    where a.ctid = numbered.ctid;
+  end if;
 
   select is_identity, column_default
     into v_is_identity, v_default
@@ -914,11 +1011,13 @@ alter table public.boards
   alter column updated_at set default now();
 
 alter table public.board_members
+  alter column role set default 'viewer',
   alter column joined_at set default now(),
   alter column created_at set default now();
 
 alter table public.board_invites
   alter column id set default gen_random_uuid(),
+  alter column role set default 'viewer',
   alter column status set default 'pending',
   alter column expires_at set default (now() + interval '14 days'),
   alter column created_at set default now();
@@ -926,11 +1025,41 @@ alter table public.board_invites
 alter table public.activity_log
   alter column actor_name set default 'Alguém',
   alter column metadata set default '{}'::jsonb,
+  alter column action set default 'save',
   alter column created_at set default now();
 
 -- ---------------------------------------------------------------------
 -- Checks (NOT VALID + validação somente se o legado estiver limpo)
 -- ---------------------------------------------------------------------
+-- O inventário real tinha board_invites.role aceitando 'owner' e
+-- status sem 'declined'. Checks legados com outros nomes que ainda
+-- imponham esses conjuntos antigos são removidos aqui (depois do
+-- backfill que já converteu owner -> viewer); os checks canônicos
+-- abaixo passam a prevalecer. O check legado de activity_log.action
+-- é preservado: os valores mapeados pertencem ao conjunto dele.
+
+do $$
+declare
+  r record;
+begin
+  for r in
+    select c.conname, pg_get_constraintdef(c.oid) as definition
+    from pg_constraint c
+    where c.conrelid = 'public.board_invites'::regclass
+      and c.contype = 'c'
+  loop
+    if (r.definition ~* '\mrole\M' and r.definition like '%''owner''%')
+       or (r.definition ~* '\mstatus\M'
+           and r.definition like '%''pending''%'
+           and r.definition not like '%''declined''%') then
+      execute format(
+        'alter table public.board_invites drop constraint %I',
+        r.conname
+      );
+    end if;
+  end loop;
+end;
+$$;
 
 select pg_temp.flowboard_ensure_check('profiles', 'profiles_email_format_check',
   $expr$email is null or (char_length(email) <= 254 and email = lower(btrim(email)) and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]{2,}$')$expr$);
@@ -974,6 +1103,10 @@ select pg_temp.flowboard_ensure_check('activity_log', 'activity_log_actor_name_l
   $expr$char_length(btrim(actor_name)) between 1 and 120$expr$);
 select pg_temp.flowboard_ensure_check('activity_log', 'activity_log_metadata_check',
   $expr$jsonb_typeof(metadata) = 'object' and pg_column_size(metadata) <= 16384$expr$);
+select pg_temp.flowboard_ensure_check('activity_log', 'activity_log_action_check',
+  $expr$action in ('create', 'save', 'invite', 'join', 'member_role', 'member_remove', 'invite_revoke', 'rename')$expr$);
+select pg_temp.flowboard_ensure_check('activity_log', 'activity_log_detail_length_check',
+  $expr$detail is null or char_length(btrim(detail)) between 1 and 1000$expr$);
 
 -- ---------------------------------------------------------------------
 -- FKs seguras (NOT VALID + validação somente sem órfãos)
@@ -983,6 +1116,8 @@ select pg_temp.flowboard_ensure_fk('profiles', 'profiles_id_fkey',
   'id', 'auth', 'users', 'id', 'cascade');
 select pg_temp.flowboard_ensure_fk('boards', 'boards_owner_id_fkey',
   'owner_id', 'auth', 'users', 'id', 'cascade');
+select pg_temp.flowboard_ensure_fk('boards', 'boards_updated_by_fkey',
+  'updated_by', 'auth', 'users', 'id', 'set null');
 select pg_temp.flowboard_ensure_fk('board_members', 'board_members_board_id_fkey',
   'board_id', 'public', 'boards', 'id', 'cascade');
 select pg_temp.flowboard_ensure_fk('board_members', 'board_members_user_id_fkey',
@@ -1016,6 +1151,8 @@ select pg_temp.flowboard_ensure_index('profiles_email_lower_idx',
   'create index profiles_email_lower_idx on public.profiles (lower(email)) where email is not null');
 select pg_temp.flowboard_ensure_index('boards_owner_updated_idx',
   'create index boards_owner_updated_idx on public.boards (owner_id, updated_at desc)');
+select pg_temp.flowboard_ensure_index('boards_updated_by_idx',
+  'create index boards_updated_by_idx on public.boards (updated_by) where updated_by is not null');
 select pg_temp.flowboard_ensure_index('board_members_user_idx',
   'create index board_members_user_idx on public.board_members (user_id, board_id)');
 select pg_temp.flowboard_ensure_index('board_members_board_role_idx',
@@ -1067,6 +1204,7 @@ select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'actor_name');
 select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'type');
 select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'message');
 select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'metadata');
+select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'action');
 select pg_temp.flowboard_set_not_null_if_clean('activity_log', 'created_at');
 
 -- ---------------------------------------------------------------------
@@ -1217,9 +1355,21 @@ language plpgsql
 security definer
 set search_path = public, extensions
 as $$
+declare
+  v_action text;
 begin
+  -- action/detail legados são preenchidos no mesmo insert para nunca
+  -- violar o NOT NULL/check de activity_log.action do banco real.
+  v_action := case lower(btrim(coalesce(p_type, '')))
+    when 'board_created' then 'create'
+    when 'member_joined' then 'join'
+    when 'invite_created' then 'invite'
+    else 'save'
+  end;
+
   insert into public.activity_log (
-    board_id, actor_id, actor_name, type, message, metadata
+    board_id, actor_id, actor_name, type, message, metadata,
+    action, detail
   )
   values (
     p_board_id,
@@ -1227,7 +1377,9 @@ begin
     public.current_actor_name(p_actor_id),
     p_type,
     p_message,
-    coalesce(p_metadata, '{}'::jsonb)
+    coalesce(p_metadata, '{}'::jsonb),
+    v_action,
+    p_message
   );
 end;
 $$;
@@ -1535,6 +1687,112 @@ begin
 end;
 $$;
 
+-- activity_log: type/message/metadata canônicos sincronizados com
+-- action/detail legados, sem apagar nenhum dos dois lados. Insert só
+-- com action/detail deriva type/message; insert só com type/message
+-- deriva action/detail. Em update, o lado alterado sincroniza o outro
+-- apenas se o outro não tiver sido alterado explicitamente.
+create or replace function public.sync_activity_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_action text := nullif(lower(btrim(coalesce(new.action, ''))), '');
+  v_type text := nullif(lower(btrim(coalesce(new.type, ''))), '');
+begin
+  new.actor_name := coalesce(nullif(btrim(coalesce(new.actor_name, '')), ''), 'Alguém');
+  new.metadata := case
+    when new.metadata is null then '{}'::jsonb
+    when jsonb_typeof(new.metadata) = 'object' then new.metadata
+    else jsonb_build_object('legacy_metadata', new.metadata)
+  end;
+  new.created_at := coalesce(new.created_at, now());
+
+  if tg_op = 'UPDATE' then
+    if new.id is distinct from old.id
+       or new.board_id is distinct from old.board_id
+       or new.actor_id is distinct from old.actor_id
+       or new.created_at is distinct from old.created_at then
+      raise exception 'permission denied: o núcleo do histórico é imutável.'
+        using errcode = '42501';
+    end if;
+
+    -- Um lado mudou e o outro não: o lado mudado manda.
+    if v_type is distinct from nullif(lower(btrim(coalesce(old.type, ''))), '')
+       and v_action is not distinct from nullif(lower(btrim(coalesce(old.action, ''))), '') then
+      v_action := null;
+    elsif v_action is distinct from nullif(lower(btrim(coalesce(old.action, ''))), '')
+          and v_type is not distinct from nullif(lower(btrim(coalesce(old.type, ''))), '') then
+      v_type := null;
+    end if;
+
+    if nullif(btrim(coalesce(new.message, '')), '')
+         is distinct from nullif(btrim(coalesce(old.message, '')), '')
+       and nullif(btrim(coalesce(new.detail, '')), '')
+         is not distinct from nullif(btrim(coalesce(old.detail, '')), '') then
+      new.detail := new.message;
+    elsif nullif(btrim(coalesce(new.detail, '')), '')
+            is distinct from nullif(btrim(coalesce(old.detail, '')), '')
+          and nullif(btrim(coalesce(new.message, '')), '')
+            is not distinct from nullif(btrim(coalesce(old.message, '')), '') then
+      new.message := new.detail;
+    end if;
+  end if;
+
+  if v_action is not null and v_action not in (
+    'create', 'save', 'invite', 'join', 'member_role',
+    'member_remove', 'invite_revoke', 'rename'
+  ) then
+    -- Preserva o valor bruto em metadata antes de mapear para um
+    -- action válido; a coluna legada nunca recebe valor fora do check.
+    new.metadata := jsonb_build_object('legacy_action', v_action) || new.metadata;
+    v_action := null;
+  end if;
+
+  new.type := coalesce(
+    v_type,
+    case v_action
+      when 'create' then 'board_created'
+      when 'join' then 'member_joined'
+      when 'invite' then 'invite_created'
+      else 'automation'
+    end
+  );
+  new.action := coalesce(
+    v_action,
+    case new.type
+      when 'board_created' then 'create'
+      when 'member_joined' then 'join'
+      when 'invite_created' then 'invite'
+      else 'save'
+    end
+  );
+  new.message := coalesce(
+    nullif(btrim(coalesce(new.message, '')), ''),
+    nullif(btrim(coalesce(new.detail, '')), ''),
+    case new.action
+      when 'create' then 'criou o quadro'
+      when 'join' then 'entrou no quadro'
+      when 'invite' then 'criou um convite'
+      when 'member_role' then 'alterou o papel de um membro'
+      when 'member_remove' then 'removeu um membro'
+      when 'invite_revoke' then 'revogou um convite'
+      when 'rename' then 'renomeou o quadro'
+      when 'save' then 'salvou alterações no quadro'
+      else 'registrou uma atividade'
+    end
+  );
+  new.detail := coalesce(
+    nullif(btrim(coalesce(new.detail, '')), ''),
+    new.message
+  );
+
+  return new;
+end;
+$$;
+
 -- boards: fonte única de version/updated_at. Insert nasce version=1;
 -- update soma exatamente 1 à versão anterior, independente do cliente.
 -- O app continua usando a versão esperada no WHERE para concorrência
@@ -1557,6 +1815,10 @@ begin
     new.version := 1;
     new.created_at := now();
     new.updated_at := now();
+    -- updated_by legado: sessão atual manda; sem sessão (servidor),
+    -- preserva valor explícito ou cai para o dono. O app não precisa
+    -- de grant de escrita nesta coluna.
+    new.updated_by := coalesce(auth.uid(), new.updated_by, new.owner_id);
   else
     if new.id is distinct from old.id
        or new.owner_id is distinct from old.owner_id
@@ -1566,6 +1828,7 @@ begin
     end if;
     new.version := greatest(coalesce(old.version, 1), 1) + 1;
     new.updated_at := now();
+    new.updated_by := coalesce(auth.uid(), new.updated_by, old.updated_by);
   end if;
 
   return new;
@@ -1747,6 +2010,11 @@ drop trigger if exists flowboard_board_invites_before_write on public.board_invi
 create trigger flowboard_board_invites_before_write
   before insert or update on public.board_invites
   for each row execute function public.sync_board_invite();
+
+drop trigger if exists flowboard_activity_log_before_write on public.activity_log;
+create trigger flowboard_activity_log_before_write
+  before insert or update on public.activity_log
+  for each row execute function public.sync_activity_log();
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
@@ -2548,8 +2816,9 @@ create policy board_invites_select on public.board_invites
   for select to authenticated
   using (public.is_board_owner(board_id));
 
--- activity_log: leitura para membro, sem metadata pelo grant de
--- coluna. Registrar é pela RPC log_activity; histórico não se edita.
+-- activity_log: leitura para membro, sem metadata/action/detail pelo
+-- grant de coluna. Registrar é pela RPC log_activity; histórico não
+-- se edita.
 create policy activity_log_select on public.activity_log
   for select to authenticated
   using (public.is_board_member(board_id));
@@ -2580,9 +2849,10 @@ grant insert (id, display_name, name, avatar_url)
 grant update (display_name, name, avatar_url)
   on public.profiles to authenticated;
 
--- boards: leitura completa para membro via RLS; escrita só de
--- título/documento. version/owner_id/created_at/updated_at não têm
--- grant de escrita e ainda são protegidos pelo trigger.
+-- boards: leitura completa para membro via RLS (inclui updated_by
+-- legado); escrita só de título/documento. version/owner_id/
+-- created_at/updated_at/updated_by não têm grant de escrita e ainda
+-- são protegidos/preenchidos pelo trigger.
 grant select on public.boards to authenticated;
 grant insert (id, owner_id, title, document)
   on public.boards to authenticated;
@@ -2654,11 +2924,91 @@ revoke all on function
   public.sync_profile_names(),
   public.sync_board_member_timestamps(),
   public.sync_board_invite(),
+  public.sync_activity_log(),
   public.touch_board(),
   public.handle_new_user(),
   public.handle_new_board(),
   public.protect_last_owner()
 from public, anon, authenticated;
+
+-- Varredura dinâmica final de EXECUTE: qualquer rotina restante em
+-- public (legada desconhecida, de extensão ou de trigger) perde
+-- EXECUTE de public/anon; authenticated só mantém a allowlist
+-- canônica abaixo. Funções de trigger não precisam de EXECUTE do
+-- usuário para disparar. Exceção de segurança: função referenciada
+-- por default/check/generated/index expression mantém EXECUTE de
+-- authenticated, porque essas expressões são avaliadas com os
+-- privilégios de quem escreve e revogar quebraria inserts legítimos
+-- (ex.: default de extensão). service_role não é alterado.
+do $$
+declare
+  r record;
+  v_allowlist text[] := array[
+    'board_role(uuid)',
+    'is_board_member(uuid)',
+    'can_edit_board(uuid)',
+    'is_board_owner(uuid)',
+    'shares_board_with(uuid)',
+    'list_board_members(uuid)',
+    'list_board_invites(uuid)',
+    'create_board_invite(uuid, text, text)',
+    'revoke_board_invite(uuid)',
+    'change_board_member_role(uuid, uuid, text)',
+    'remove_board_member(uuid, uuid)',
+    'leave_board(uuid)',
+    'accept_board_invite(text)',
+    'list_my_email_invites()',
+    'accept_email_invite(uuid)',
+    'decline_email_invite(uuid)',
+    'log_activity(uuid, text, text, jsonb)',
+    'list_board_activity(uuid, integer)'
+  ];
+begin
+  for r in
+    select
+      p.proname as function_name,
+      pg_get_function_identity_arguments(p.oid) as identity_args,
+      p.proname || '(' || coalesce((
+        select string_agg(format_type(t, null), ', ' order by ord)
+        from unnest(p.proargtypes::oid[]) with ordinality as args(t, ord)
+      ), '') || ')' as signature,
+      exists (
+        select 1
+        from pg_depend d
+        where d.refobjid = p.oid
+          and d.classid in (
+            'pg_attrdef'::regclass,
+            'pg_constraint'::regclass,
+            'pg_index'::regclass
+          )
+      ) as used_in_expression
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prokind in ('f', 'p')
+  loop
+    execute format(
+      'revoke all on function public.%I(%s) from public, anon',
+      r.function_name,
+      r.identity_args
+    );
+
+    if r.signature = any (v_allowlist) then
+      execute format(
+        'grant execute on function public.%I(%s) to authenticated',
+        r.function_name,
+        r.identity_args
+      );
+    elsif not r.used_in_expression then
+      execute format(
+        'revoke all on function public.%I(%s) from authenticated',
+        r.function_name,
+        r.identity_args
+      );
+    end if;
+  end loop;
+end;
+$$;
 
 -- Objetos futuros criados pelo mesmo papel da migration não nascem
 -- abertos para public/anon/authenticated; grant passa a ser explícito.
@@ -2819,7 +3169,9 @@ commit;
 -- where pronamespace = 'public'::regnamespace
 --   and proname in ('accept_invite', 'create_invite', 'list_invites',
 --                   'revoke_invite', 'shares_board', 'claim_email_invites',
---                   'protect_board_owner');
+--                   'protect_board_owner', 'can_view_board', 'create_board',
+--                   'invite_to_board', 'list_my_boards', 'save_board',
+--                   'set_updated_at');
 -- select proname, pg_get_function_identity_arguments(oid) as argumentos,
 --        pg_get_function_result(oid) as retorno
 -- from pg_proc
@@ -2848,7 +3200,18 @@ commit;
 -- select pg_get_serial_sequence('public.activity_log', 'id') as sequencia,
 --        (select max(id) from public.activity_log) as maior_id;
 --
--- 12) Realtime e replica identity:
+-- 12) activity_log legado sincronizado e boards.updated_by preservado
+--     (esperado: zeros nas inconsistências; updated_by pode ser nulo
+--     em quadro legado nunca editado após a reconciliação):
+-- select
+--   count(*) filter (where action is null) as action_nulo,
+--   count(*) filter (where detail is null) as detail_nulo,
+--   count(*) filter (where type is null or message is null) as canonico_nulo
+-- from public.activity_log;
+-- select count(*) as quadros, count(updated_by) as com_updated_by
+-- from public.boards;
+--
+-- 13) Realtime e replica identity:
 -- select schemaname, tablename
 -- from pg_publication_tables
 -- where pubname = 'supabase_realtime' and schemaname = 'public'
