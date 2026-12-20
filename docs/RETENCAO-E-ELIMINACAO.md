@@ -25,7 +25,7 @@ publicados pelo mantenedor.
 | Quadros próprios, listas, cartões, comentários e automações | Supabase | Enquanto o quadro/conta existir | Apagar com o quadro ou com a conta do dono |
 | Participações e papéis | Supabase | Enquanto a pessoa participar do quadro | Remover ao sair, ser removida, excluir a conta ou excluir o quadro |
 | Convites pendentes | Supabase | Até aceite, recusa, revogação ou expiração | Eliminar registros finalizados após janela curta de auditoria a definir; hoje essa limpeza automática **não existe** |
-| Histórico de atividades | Supabase | Enquanto o quadro existir | Definir janela máxima e anonimização/eliminação programada; hoje não há expurgo automático |
+| Histórico de atividades | Supabase | Enquanto o quadro existir | Eliminar após 365 dias (proposta da migration candidata `0004`, testada em Postgres descartável e **não aplicada**); hoje não há expurgo automático no banco real |
 | Autoria em quadros de terceiros | Supabase/documento do quadro | Anonimizada como “Conta excluída” na exclusão da conta | Manter somente o conteúdo necessário ao histórico do quadro, sem reidentificar a pessoa |
 | Fila de sincronização, recuperação, demo e Pomodoro | Navegador/aparelho | Até sincronizar, apagar dados do demo/site ou o navegador limpar o armazenamento | Manter controles locais de exportação/apagamento e mensagens claras de pendência |
 | Cache do PWA | Navegador/aparelho | Conforme service worker e navegador | Não cachear respostas autenticadas da API; revisar a cada mudança de cache |
@@ -50,8 +50,10 @@ publicados pelo mantenedor.
 ## Lacunas que impedem tratar isto como política final
 
 1. Canal público do titular e responsável/encarregado não definidos.
-2. Sem rotina automática comprovada para convites finalizados, atividades
-   antigas, contas inativas ou exportações geradas pelo usuário.
+2. Rotina automática desenhada e provada em Postgres descartável
+   (migration candidata `0004`: convites finalizados após 90 dias,
+   atividades após 365 dias, só `service_role`/cron), mas **não aplicada**
+   ao banco real; contas inativas e exportações do usuário seguem sem rotina.
 3. Sem inventário fechado de logs, backups e prazos dos provedores. O plano
    gratuito atual do Supabase não oferece backup restaurável contratado.
 4. Sem revisão jurídica, teste com duas contas reais/API direta ou aceite de

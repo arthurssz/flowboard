@@ -624,7 +624,7 @@ onClick={() => onStartFocus(board.id)}
           title={`Excluir a lista “${deletingList.title}”?`}
           message={`Ela tem ${deletingList.cards.length} ${
             deletingList.cards.length === 1 ? 'cartão' : 'cartões'
-          }, que também serão apagados.`}
+          }, que também serão apagados. Você terá alguns segundos para desfazer.`}
           confirmLabel="Excluir lista"
           onConfirm={() => {
             store.deleteList(board.id, deletingList.id);

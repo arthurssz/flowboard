@@ -1874,6 +1874,33 @@ ul {
   box-shadow: var(--shadow);
 }
 
+.undo-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.undo-toast span { flex: 1; }
+.undo-toast-action {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: var(--violet);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+.undo-toast-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+}
+.toast-above-undo { bottom: 168px; }
+
 @media (min-width: 640px) {
   .toast {
     left: auto;

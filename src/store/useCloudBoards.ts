@@ -75,6 +75,9 @@ import {
 import {
   addCardOp,
   addListOp,
+  captureDeletedCard,
+  captureDeletedList,
+  canRestoreDeleted,
   completeCardOp,
   createLabelOp,
   deleteCardOp,
@@ -83,6 +86,9 @@ import {
   findCard,
   moveCardWithAutomations,
   renameBoardOp,
+  restoreDeletedOp,
+  UNDO_DELETE_WINDOW_MS,
+  type DeletedSnapshot,
   renameListOp,
   setBoardAutomationOp,
   updateCardWithAutomations,
@@ -155,6 +161,12 @@ export function useCloudBoards(
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [recoveryItems, setRecoveryItems] = useState<RecoveryItem[]>([]);
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    snapshot: DeletedSnapshot;
+    expiresAt: number;
+  } | null>(null);
+  const undoRef = useRef<{ snapshot: DeletedSnapshot; expiresAt: number } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const versionsRef = useRef<Record<string, number>>({});
@@ -185,6 +197,24 @@ export function useCloudBoards(
     setToast(message);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 6000);
+  }, []);
+
+  const dismissUndoDelete = useCallback(() => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoRef.current = null;
+    setUndoSnapshot(null);
+  }, []);
+
+  const offerUndo = useCallback((snapshot: DeletedSnapshot | null) => {
+    if (!snapshot) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const next = { snapshot, expiresAt: Date.now() + UNDO_DELETE_WINDOW_MS };
+    undoRef.current = next;
+    setUndoSnapshot(next);
+    undoTimerRef.current = setTimeout(() => {
+      undoRef.current = null;
+      setUndoSnapshot(null);
+    }, UNDO_DELETE_WINDOW_MS);
   }, []);
 
   const applyRemoteBoard = useCallback((board: Board, version: number) => {
@@ -847,9 +877,9 @@ export function useCloudBoards(
         | { type: string; message: string }
         | { type: string; message: string }[],
     ) => {
-      if (!canEditCloud(rolesRef.current[boardId])) return;
+      if (!canEditCloud(rolesRef.current[boardId])) return false;
       const currentBoard = boardsRef.current.find((board) => board.id === boardId);
-      if (!currentBoard) return;
+      if (!currentBoard) return false;
       const nextBoard = { ...change(currentBoard), updatedAt: nowIso() };
       boardsRef.current = boardsRef.current.map((board) =>
         board.id === boardId ? nextBoard : board,
@@ -870,9 +900,39 @@ export function useCloudBoards(
           recordActivity(boardId, event.type, event.message);
         }
       }
+      return true;
     },
     [enqueueBoard, recordActivity],
   );
+
+  const undoDelete = useCallback(() => {
+    const current = undoRef.current;
+    dismissUndoDelete();
+    if (!current || Date.now() > current.expiresAt) return;
+    const board = boardsRef.current.find((item) => item.id === current.snapshot.boardId);
+    if (!board || !canRestoreDeleted(board, current.snapshot)) {
+      showToast('Não consegui desfazer: o destino não existe mais neste quadro.');
+      return;
+    }
+    // Restauração passa pelo mesmo mutate: papel é reconferido e o
+    // documento restaurado entra na fila persistente de sincronização.
+    const restored = mutate(
+      current.snapshot.boardId,
+      (boardNow) => restoreDeletedOp(boardNow, current.snapshot),
+      {
+        type: 'automation',
+        message:
+          current.snapshot.kind === 'card'
+            ? `desfez a exclusão do cartão “${current.snapshot.card.title}”`
+            : `desfez a exclusão da lista “${current.snapshot.list.title}”`,
+      },
+    );
+    showToast(
+      restored
+        ? 'Exclusão desfeita.'
+        : 'Não consegui desfazer: seu papel neste quadro não permite editar.',
+    );
+  }, [dismissUndoDelete, mutate, showToast]);
 
   const createBoard = useCallback(
     (template: BoardTemplate, title: string) => {
@@ -1253,6 +1313,11 @@ export function useCloudBoards(
     loading,
     toast,
     dismissToast: () => setToast(null),
+    undoDeletion: undoSnapshot
+      ? { label: undoSnapshot.snapshot.label, expiresAt: undoSnapshot.expiresAt }
+      : null,
+    undoDelete,
+    dismissUndoDelete,
     syncState,
     retrySync: () => { void flushQueue(true); },
     recoveryItems,
@@ -1277,8 +1342,13 @@ export function useCloudBoards(
     addList: (boardId, title) => mutate(boardId, (board) => addListOp(board, title)),
     renameList: (boardId, listId, title) =>
       mutate(boardId, (board) => renameListOp(board, listId, title)),
-    deleteList: (boardId, listId) =>
-      mutate(boardId, (board) => deleteListOp(board, listId)),
+    deleteList: (boardId, listId) => {
+      const board = boardsRef.current.find((item) => item.id === boardId);
+      const snapshot = board ? captureDeletedList(board, listId) : null;
+      if (mutate(boardId, (current) => deleteListOp(current, listId))) {
+        offerUndo(snapshot);
+      }
+    },
     addCard: (boardId, listId, title) => {
       const board = boardsRef.current.find((item) => item.id === boardId);
       const listTitle = board?.lists.find((list) => list.id === listId)?.title;
@@ -1325,13 +1395,15 @@ export function useCloudBoards(
     deleteCard: (boardId, cardId) => {
       const board = boardsRef.current.find((item) => item.id === boardId);
       const found = board ? findCard(board, cardId) : null;
-      mutate(
+      const snapshot = board ? captureDeletedCard(board, cardId) : null;
+      const deleted = mutate(
         boardId,
         (current) => deleteCardOp(current, cardId),
         found
           ? { type: 'card_deleted', message: `excluiu o cartão “${found.card.title}”` }
           : undefined,
       );
+      if (deleted) offerUndo(snapshot);
     },
     moveCard: (boardId, cardId, toListId, toIndex) => {
       const board = boardsRef.current.find((item) => item.id === boardId);

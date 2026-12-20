@@ -5,18 +5,19 @@ import {
   prioritizeDueSoon,
   setAutomation,
   type AutomationResult,
-} from '../lib/automations';
-import { todayKey } from '../lib/dates';
+} from '../lib/automations.ts';
+import { todayKey } from '../lib/dates.ts';
 import {
   emptyCard,
   newId,
   nowIso,
   type Board,
   type BoardAutomations,
+  type BoardList,
   type Card,
   type Label,
   type LabelColor,
-} from '../types';
+} from '../types.ts';
 
 /**
  * Transformações puras de um quadro.
@@ -200,4 +201,92 @@ export function findCard(
     if (card) return { card, listId: list.id, listTitle: list.title };
   }
   return null;
+}
+
+/** Janela curta para desfazer exclusão de cartão/lista. */
+export const UNDO_DELETE_WINDOW_MS = 10_000;
+
+export type DeletedSnapshot =
+  | {
+      kind: 'card';
+      boardId: string;
+      listId: string;
+      index: number;
+      card: Card;
+      label: string;
+    }
+  | {
+      kind: 'list';
+      boardId: string;
+      index: number;
+      list: BoardList;
+      label: string;
+    };
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Captura cópia exata do cartão e da posição antes de excluir. */
+export function captureDeletedCard(board: Board, cardId: string): DeletedSnapshot | null {
+  for (const list of board.lists) {
+    const index = list.cards.findIndex((card) => card.id === cardId);
+    if (index >= 0) {
+      const card = list.cards[index];
+      return {
+        kind: 'card',
+        boardId: board.id,
+        listId: list.id,
+        index,
+        card: clone(card),
+        label: `Cartão “${card.title}” excluído.`,
+      };
+    }
+  }
+  return null;
+}
+
+/** Captura cópia exata da lista (com cartões) e da posição antes de excluir. */
+export function captureDeletedList(board: Board, listId: string): DeletedSnapshot | null {
+  const index = board.lists.findIndex((list) => list.id === listId);
+  if (index < 0) return null;
+  const list = board.lists[index];
+  return {
+    kind: 'list',
+    boardId: board.id,
+    index,
+    list: clone(list),
+    label: `Lista “${list.title}” excluída.`,
+  };
+}
+
+/** A restauração só é possível se o destino ainda existe e não duplicou. */
+export function canRestoreDeleted(board: Board, snapshot: DeletedSnapshot): boolean {
+  if (board.id !== snapshot.boardId) return false;
+  if (snapshot.kind === 'list') {
+    return !board.lists.some((list) => list.id === snapshot.list.id);
+  }
+  return (
+    board.lists.some((list) => list.id === snapshot.listId) &&
+    !board.lists.some((list) => list.cards.some((card) => card.id === snapshot.card.id))
+  );
+}
+
+/** Restaura exatamente o conteúdo capturado, na posição original (limitada). */
+export function restoreDeletedOp(board: Board, snapshot: DeletedSnapshot): Board {
+  if (!canRestoreDeleted(board, snapshot)) return board;
+  if (snapshot.kind === 'list') {
+    const lists = [...board.lists];
+    lists.splice(Math.min(snapshot.index, lists.length), 0, clone(snapshot.list));
+    return { ...board, lists };
+  }
+  return {
+    ...board,
+    lists: board.lists.map((list) => {
+      if (list.id !== snapshot.listId) return list;
+      const cards = [...list.cards];
+      cards.splice(Math.min(snapshot.index, cards.length), 0, clone(snapshot.card));
+      return { ...list, cards };
+    }),
+  };
 }

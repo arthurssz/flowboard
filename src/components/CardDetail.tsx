@@ -578,7 +578,7 @@ export function CardDetail({
       {deletingCard && (
         <ConfirmDialog
           title="Excluir este cartão?"
-          message={`“${card.title}” e todo o conteúdo dele serão apagados. Essa ação não pode ser desfeita.`}
+          message={`“${card.title}” e todo o conteúdo dele serão apagados. Você terá alguns segundos para desfazer.`}
           confirmLabel="Excluir cartão"
           onConfirm={() => {
             setDeletingCard(false);

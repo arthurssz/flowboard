@@ -557,10 +557,27 @@ export default function App() {
           </button>
         )}
 
+      {store.undoDeletion && (
+        <div className="toast undo-toast" role="status">
+          <span>{store.undoDeletion.label}</span>
+          <button type="button" className="undo-toast-action" onClick={store.undoDelete}>
+            Desfazer
+          </button>
+          <button
+            type="button"
+            className="undo-toast-close"
+            aria-label="Fechar aviso de exclusão"
+            onClick={store.dismissUndoDelete}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {store.toast && (
         <button
           type="button"
-          className="toast"
+          className={store.undoDeletion ? 'toast toast-above-undo' : 'toast'}
           role="status"
           onClick={store.dismissToast}
         >

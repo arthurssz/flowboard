@@ -37,8 +37,14 @@ import {
   deleteCardOp,
   deleteLabelOp,
   deleteListOp,
+  captureDeletedCard,
+  captureDeletedList,
+  canRestoreDeleted,
   moveCardWithAutomations,
   renameBoardOp,
+  restoreDeletedOp,
+  UNDO_DELETE_WINDOW_MS,
+  type DeletedSnapshot,
   renameListOp,
   setBoardAutomationOp,
   updateCardWithAutomations,
@@ -116,6 +122,10 @@ export interface BoardsStore {
   /** Mensagem transitória para a pessoa (sucesso ou erro de sincronização). */
   toast: string | null;
   dismissToast: () => void;
+  /** Exclusão de cartão/lista ainda desfazível (janela curta). */
+  undoDeletion: { label: string; expiresAt: number } | null;
+  undoDelete: () => void;
+  dismissUndoDelete: () => void;
   syncState: SyncState;
   retrySync: () => void;
   recoveryItems: RecoveryItem[];
@@ -254,8 +264,52 @@ export function useBoards(): BoardsStore {
       : null,
   );
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    snapshot: DeletedSnapshot;
+    expiresAt: number;
+  } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoRef = useRef<{ snapshot: DeletedSnapshot; expiresAt: number } | null>(null);
+  const boardsRef = useRef<Board[]>(initial.boards);
+  boardsRef.current = boards;
   const firstSaveRef = useRef(true);
 
+  const offerUndo = useCallback((snapshot: DeletedSnapshot | null) => {
+    if (!snapshot) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const next = { snapshot, expiresAt: Date.now() + UNDO_DELETE_WINDOW_MS };
+    undoRef.current = next;
+    setUndoSnapshot(next);
+    undoTimerRef.current = setTimeout(() => {
+      undoRef.current = null;
+      setUndoSnapshot(null);
+    }, UNDO_DELETE_WINDOW_MS);
+  }, []);
+
+  const dismissUndoDelete = useCallback(() => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoRef.current = null;
+    setUndoSnapshot(null);
+  }, []);
+
+  const undoDelete = useCallback(() => {
+    const current = undoRef.current;
+    dismissUndoDelete();
+    if (!current || Date.now() > current.expiresAt) return;
+    const board = boardsRef.current.find((item) => item.id === current.snapshot.boardId);
+    if (!board || !canRestoreDeleted(board, current.snapshot)) {
+      setToast('Não consegui desfazer: o destino não existe mais neste quadro.');
+      return;
+    }
+    setBoards((boardsNow) =>
+      boardsNow.map((item) =>
+        item.id === current.snapshot.boardId
+          ? { ...restoreDeletedOp(item, current.snapshot), updatedAt: nowIso() }
+          : item,
+      ),
+    );
+    setToast('Exclusão desfeita.');
+  }, [dismissUndoDelete]);
   useEffect(() => {
     if (persistenceBlocked) return;
     // Evita regravar sem necessidade na montagem; mudanças reais salvam.
@@ -311,8 +365,9 @@ export function useBoards(): BoardsStore {
   );
 
   const deleteBoard = useCallback((boardId: string) => {
+    dismissUndoDelete();
     setBoards((current) => current.filter((board) => board.id !== boardId));
-  }, []);
+  }, [dismissUndoDelete]);
 
   const addList = useCallback(
     (boardId: string, title: string) =>
@@ -327,9 +382,13 @@ export function useBoards(): BoardsStore {
   );
 
   const deleteList = useCallback(
-    (boardId: string, listId: string) =>
-      updateBoard(boardId, (board) => deleteListOp(board, listId)),
-    [updateBoard],
+    (boardId: string, listId: string) => {
+      const board = boardsRef.current.find((item) => item.id === boardId);
+      const snapshot = board ? captureDeletedList(board, listId) : null;
+      updateBoard(boardId, (current) => deleteListOp(current, listId));
+      offerUndo(snapshot);
+    },
+    [offerUndo, updateBoard],
   );
 
   const addCard = useCallback(
@@ -345,9 +404,13 @@ export function useBoards(): BoardsStore {
   );
 
   const deleteCard = useCallback(
-    (boardId: string, cardId: string) =>
-      updateBoard(boardId, (board) => deleteCardOp(board, cardId)),
-    [updateBoard],
+    (boardId: string, cardId: string) => {
+      const board = boardsRef.current.find((item) => item.id === boardId);
+      const snapshot = board ? captureDeletedCard(board, cardId) : null;
+      updateBoard(boardId, (current) => deleteCardOp(current, cardId));
+      offerUndo(snapshot);
+    },
+    [offerUndo, updateBoard],
   );
 
   const moveCard = useCallback(
@@ -451,6 +514,11 @@ export function useBoards(): BoardsStore {
     loading: false,
     toast,
     dismissToast: () => setToast(null),
+    undoDeletion: undoSnapshot
+      ? { label: undoSnapshot.snapshot.label, expiresAt: undoSnapshot.expiresAt }
+      : null,
+    undoDelete,
+    dismissUndoDelete,
     syncState: storageError
       ? { status: 'error', pendingCount: 0, lastError: storageError, lastSyncedAt: null }
       : IDLE_SYNC_STATE,
