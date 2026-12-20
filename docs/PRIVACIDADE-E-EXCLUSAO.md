@@ -6,7 +6,7 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 
 - Exportação JSON pelo Perfil para demo e conta Google.
 - Páginas públicas `public/privacidade.html` e `public/termos.html`.
-- UI de exclusão completa no Perfil, com exportação recomendada e confirmação digitando `EXCLUIR` (local, aguardando aplicação da `0003`).
+- UI de exclusão completa no Perfil, com exportação recomendada e confirmação digitando `EXCLUIR`, publicada após a aplicação da `0003` e verificada sem excluir a conta real.
 - Apagar dados do demo neste aparelho.
 - Link de convite removido da tela quando o convite exibido é revogado.
 - Headers/CSP em `public/_headers`.
@@ -15,18 +15,18 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 ## O que ainda não existe
 
 - Canal do titular definido/publicado.
-- Exclusão completa aplicada/publicada no ambiente real.
+- Exclusão de uma conta real descartável dentro da matriz com duas contas.
 - Rotina automática de retenção/limpeza de convites finalizados e atividades.
-- Registro formal de tratamento, plano de incidentes e revisão jurídica.
+- Revisão jurídica e definição de papéis/canal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
 - Matriz com duas contas reais/API direta.
 - Auditoria de dependências concluída: `npm audit` retornou 403 neste ambiente em 20/12/2026.
 
 ## Desenho da exclusão completa
 
 A migration
-`supabase/migrations/0003_stage5_privacy_candidate.sql` foi autorizada e
-testada em Postgres descartável sobre schema pós-0002, mas está **não aplicada**
-ao Supabase real nesta etapa. Ela implementa:
+`supabase/migrations/0003_stage5_privacy_candidate.sql` foi autorizada,
+testada em Postgres descartável sobre schema pós-0002 e **aplicada ao Supabase
+real em 20/12/2026** com hash conferido e contagens preservadas. Ela implementa:
 
 1. `revoke_board_invite` registrar `invite_revoked` via função interna.
 2. Limites básicos de tamanho/estrutura do documento no banco, como `NOT VALID`
@@ -44,5 +44,6 @@ Evidência descartável: aplicação e reexecução, atividade de revogação se
 e-mail/token, limites de documento/título, confirmação errada rejeitada,
 exclusão apagando quadros próprios/participações/perfil/Auth, anonimização em
 quadros alheios sem apagar dados de terceiros e EXECUTE só para `authenticated`.
-Aplicar em janela coordenada com a publicação da UI e verificar depois no real;
-matriz com duas contas continua pendente.
+A UI foi publicada e verificada no real sem excluir a conta de Souza; matriz
+com duas contas continua pendente. Retenção/eliminação detalhada em
+[RETENCAO-E-ELIMINACAO.md](RETENCAO-E-ELIMINACAO.md).

@@ -1,4 +1,5 @@
 import type { Board, BoardAutomations } from '../types';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 interface AutomationsPanelProps {
   board: Board;
@@ -30,15 +31,16 @@ const RULES: {
 ];
 
 export function AutomationsPanel({ board, readOnly, onChange, onClose }: AutomationsPanelProps) {
+  const dialogRef = useModalDialog<HTMLDivElement>(onClose);
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={`Automações de ${board.title}`}>
+    <div ref={dialogRef} tabIndex={-1} className="overlay" role="dialog" aria-modal="true" aria-label={`Automações de ${board.title}`}>
       <div className="sheet sheet-automations">
         <header className="share-header">
           <div>
             <h2 className="sheet-title">Automações</h2>
             <p className="share-subtitle">Regras prontas para {board.title}</p>
           </div>
-          <button type="button" className="icon-button" aria-label="Fechar automações" onClick={onClose}>×</button>
+          <button type="button" className="icon-button" aria-label="Fechar automações" data-autofocus onClick={onClose}>×</button>
         </header>
 
         <div className="automation-list">

@@ -1,6 +1,7 @@
 import { relativeTime } from '../lib/dates';
 import type { BoardsStore } from '../store/useBoards';
 import type { Board } from '../types';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 interface ActivityPanelProps {
   board: Board;
@@ -22,9 +23,10 @@ const DOT_COLORS: Record<string, string> = {
 export function ActivityPanel({ board, store, onClose }: ActivityPanelProps) {
   const entries = store.activityFor(board.id);
   const collaboration = store.collaborationStateFor(board.id);
+  const dialogRef = useModalDialog<HTMLDivElement>(onClose);
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={`Atividades de ${board.title}`}>
+    <div ref={dialogRef} tabIndex={-1} className="overlay" role="dialog" aria-modal="true" aria-label={`Atividades de ${board.title}`}>
       <div className="sheet sheet-share">
         <header className="share-header">
           <div>
@@ -34,7 +36,7 @@ export function ActivityPanel({ board, store, onClose }: ActivityPanelProps) {
           {store.realtimeState === 'subscribed' && (
             <span className="live-badge">● Tempo real</span>
           )}
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Fechar" data-autofocus onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" fill="none" strokeWidth="2" strokeLinecap="round" />
             </svg>

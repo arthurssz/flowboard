@@ -133,7 +133,21 @@ export function CardItem({
       className={className}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={0}
+      aria-disabled={false}
+      aria-label={`Abrir cartão ${card.title}`}
       onClick={() => onOpen(card.id)}
+      onKeyDown={(event) => {
+        // Com filtro o arrastar pausa, mas abrir continua possível.
+        // Enter sempre abre; Espaço abre quando o drag está pausado
+        // (sem filtro, Espaço é o ativador de arrastar do dnd-kit).
+        if (event.key === 'Enter' || (dragDisabled && event.key === ' ')) {
+          event.preventDefault();
+          event.stopPropagation();
+          onOpen(card.id);
+        }
+      }}
     >
       <CardFace card={card} labels={labels} done={done} highlightDueSoon={highlightDueSoon} />
     </li>

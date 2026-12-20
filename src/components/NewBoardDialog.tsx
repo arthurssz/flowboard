@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TEMPLATES, type BoardTemplate } from '../data/templates';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 interface NewBoardDialogProps {
   onCreate: (template: BoardTemplate, title: string) => void;
@@ -10,10 +11,13 @@ interface NewBoardDialogProps {
 export function NewBoardDialog({ onCreate, onCancel }: NewBoardDialogProps) {
   const [template, setTemplate] = useState<BoardTemplate>(TEMPLATES[0]);
   const [title, setTitle] = useState('');
+  const dialogRef = useModalDialog<HTMLDivElement>(onCancel);
 
   return (
     <div className="overlay" role="presentation" onClick={onCancel}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="sheet"
         role="dialog"
         aria-modal="true"
@@ -52,6 +56,7 @@ export function NewBoardDialog({ onCreate, onCancel }: NewBoardDialogProps) {
           placeholder={template.name}
           value={title}
           maxLength={60}
+          data-autofocus
           onChange={(event) => setTitle(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') onCreate(template, title);

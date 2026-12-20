@@ -65,9 +65,9 @@ implementação.
 - [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real com uma conta: criar quadro, convidar, revogar, atividades, persistência e exclusão descartável aprovados; falta matriz com duas contas/API
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
 - [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
-- [ ] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites no banco estão na `0003` autorizada/testada em descartável, aguardando aplicação
-- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 publicado oculta e-mail de colegas e exige aceite; P0.3 remove link ao revogar e `0003` registra revogação (testado em descartável); falta prova com duas contas/API e aplicação
-- [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo e UI de exclusão completa implementados; `0003` autorizada/testada em descartável, aguardando aplicação/publicação coordenada; retenção/limpeza automática pendentes
+- [x] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites básicos e atividade de revogação da `0003` testados em descartável e aplicados ao real
+- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 publicado oculta e-mail de colegas e exige aceite; P0.3 remove link ao revogar e `0003` aplicada registra revogação; falta prova com duas contas/API
+- [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON, apagar demo, `0003` aplicada e UI de exclusão publicados/verificados com uma conta; documento de retenção criado localmente, mas limpeza automática e canal do titular pendentes
 - [ ] Política de privacidade, termos e canal do titular — páginas publicadas no P0.3; canal do titular ainda não definido/publicado
-- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes
+- [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes — correções P1 locais e documentos de registro/incidentes em andamento; falta prova no aparelho, backup restaurável e canal/responsável
 - [ ] Só abrir para outras pessoas depois dos itens P0 e do aceite com duas contas

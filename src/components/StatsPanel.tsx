@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { todayKey } from '../lib/dates';
 import { computeStats, type FocusSessionRecord } from '../lib/stats';
+import { useModalDialog } from '../hooks/useModalDialog';
 import type { Board } from '../types';
 
 interface StatsPanelProps {
@@ -21,6 +22,7 @@ function Bar({ value }: { value: number }) {
 
 /** Estatísticas sem biblioteca de gráficos: cartões e barras leves. */
 export function StatsPanel({ boards, focusHistory, board, onClose }: StatsPanelProps) {
+  const dialogRef = useModalDialog<HTMLDivElement>(() => onClose?.(), Boolean(onClose));
   const stats = useMemo(
     () =>
       computeStats(
@@ -82,7 +84,7 @@ export function StatsPanel({ boards, focusHistory, board, onClose }: StatsPanelP
         </div>
         <p className="stats-note">
           Roxo: conclusões registradas. Lavanda: cartões criados. {stats.completedLast7}{' '}
-          conclusão{stats.completedLast7 === 1 ? '' : 'ões'} e {stats.focusMinutesLast7} min de foco no período.
+          {stats.completedLast7 === 1 ? 'conclusão' : 'conclusões'} e {stats.focusMinutesLast7} min de foco no período.
         </p>
         {!stats.hasCompletionHistory && (
           <p className="stats-note">
@@ -138,14 +140,14 @@ export function StatsPanel({ boards, focusHistory, board, onClose }: StatsPanelP
   if (!onClose) return <div className="stats-panel">{content}</div>;
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={`Estatísticas de ${board?.title ?? 'todos os quadros'}`}>
+    <div ref={dialogRef} tabIndex={-1} className="overlay" role="dialog" aria-modal="true" aria-label={`Estatísticas de ${board?.title ?? 'todos os quadros'}`}>
       <div className="sheet sheet-stats">
         <header className="share-header">
           <div>
             <h2 className="sheet-title">Estatísticas</h2>
             <p className="share-subtitle">{board?.title ?? 'Todos os quadros'}</p>
           </div>
-          <button type="button" className="icon-button" aria-label="Fechar estatísticas" onClick={onClose}>×</button>
+          <button type="button" className="icon-button" aria-label="Fechar estatísticas" data-autofocus onClick={onClose}>×</button>
         </header>
         <div className="stats-panel">{content}</div>
       </div>

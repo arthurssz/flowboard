@@ -33,6 +33,22 @@ export function daysUntil(dueDate: string): number {
   return Math.round((due - today) / 86_400_000);
 }
 
+export function greetingForHour(hour: number): string {
+  if (hour < 5 || hour >= 18) return 'Boa noite';
+  if (hour < 12) return 'Bom dia';
+  return 'Boa tarde';
+}
+
+export function boardUpdatedLabel(updatedAt: string, now = new Date()): string {
+  const updated = new Date(updatedAt);
+  if (Number.isNaN(updated.getTime())) return 'atualização desconhecida';
+  const updatedDay = toKey(updated);
+  const today = toKey(now);
+  if (updatedDay === today) return 'atualizado hoje';
+  if (diffDateKeys(updatedDay, today) === 1) return 'atualizado ontem';
+  return `atualizado em ${updated.toLocaleDateString('pt-BR')}`;
+}
+
 export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'future' | 'done';
 
 export interface DueInfo {
@@ -65,9 +81,11 @@ export function dueInfo(dueDate: string, done = false): DueInfo {
 /** Data curta em pt-BR, ex.: "20 de dez". */
 export function shortDate(dueDate: string): string {
   const [year, month, day] = dueDate.split('-').map(Number);
+  const includeYear = year !== new Date().getFullYear();
   return new Date(year, month - 1, day).toLocaleDateString('pt-BR', {
     day: 'numeric',
     month: 'short',
+    ...(includeYear ? { year: 'numeric' as const } : {}),
   });
 }
 
@@ -101,8 +119,11 @@ export function boardDueAlerts(board: Board): { today: number; overdue: number; 
 }
 
 /** Tempo relativo simples para comentários: "agora", "há 5 min", "há 2 h"... */
-export function relativeTime(iso: string): string {
-  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+export function relativeTime(iso: string, now = Date.now()): string {
+  const timestamp = new Date(iso).getTime();
+  if (Number.isNaN(timestamp)) return 'data desconhecida';
+  const seconds = Math.floor((now - timestamp) / 1000);
+  if (seconds < -60) return new Date(iso).toLocaleDateString('pt-BR');
   if (seconds < 60) return 'agora';
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `há ${minutes} min`;

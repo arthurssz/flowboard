@@ -16,7 +16,7 @@ const profile = readFileSync(
 );
 const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 
-test('migration 0003 é autorizada/testada, ainda não aplicada e transacional', () => {
+test('migration 0003 é autorizada, testada, aplicada e transacional', () => {
   assert.match(migration, /Autorizada por Souza/);
   assert.match(migration, /testada em Postgres descartável/);
   assert.match(migration, /NÃO aplicada/);

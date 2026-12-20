@@ -1,3 +1,5 @@
+import { useModalDialog } from '../hooks/useModalDialog';
+
 interface ConfirmDialogProps {
   title: string;
   message: string;
@@ -17,9 +19,12 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const dialogRef = useModalDialog<HTMLDivElement>(onCancel);
   return (
     <div className="overlay" role="presentation" onClick={onCancel}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="sheet"
         role="alertdialog"
         aria-modal="true"
@@ -31,7 +36,7 @@ export function ConfirmDialog({
         <button type="button" className="btn btn-danger" onClick={onConfirm}>
           {confirmLabel}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>
+        <button type="button" className="btn btn-ghost" data-autofocus onClick={onCancel}>
           Cancelar
         </button>
       </div>

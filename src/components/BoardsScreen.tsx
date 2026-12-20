@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { BoardTemplate } from '../data/templates';
-import { boardDueAlerts } from '../lib/dates';
+import { boardDueAlerts, boardUpdatedLabel, greetingForHour } from '../lib/dates';
 import { canDeleteBoard, canDeleteCloudBoard } from '../lib/permissions';
 import { boardProgress, type BoardsStore } from '../store/useBoards';
 import { ROLE_LABELS, type Board } from '../types';
@@ -13,20 +13,6 @@ interface BoardsScreenProps {
   onOpenBoard: (boardId: string) => void;
 }
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Bom dia';
-  if (hour < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
-function updatedLabel(board: Board): string {
-  const updated = new Date(board.updatedAt);
-  const today = new Date();
-  const sameDay = updated.toDateString() === today.toDateString();
-  if (sameDay) return 'atualizado hoje';
-  return `atualizado em ${updated.toLocaleDateString('pt-BR')}`;
-}
 
 /**
  * "Meus quadros": busca no topo, progresso visível em cada quadro e
@@ -69,7 +55,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
         <div>
           <h1 className="screen-title">Meus quadros</h1>
           <p className="screen-subtitle">
-            {greeting()}
+            {greetingForHour(new Date().getHours())}
             {userName ? `, ${userName}` : ''}
           </p>
         </div>
@@ -150,7 +136,7 @@ export function BoardsScreen({ store, userName, onOpenBoard }: BoardsScreenProps
                     <span className="badge">{percent}%</span>
                   </span>
                   <span className="board-card-meta">
-                    {total} {total === 1 ? 'tarefa' : 'tarefas'} · {updatedLabel(board)}
+                    {total} {total === 1 ? 'tarefa' : 'tarefas'} · {boardUpdatedLabel(board.updatedAt)}
                     {store.roleFor(board.id) &&
                       store.roleFor(board.id) !== 'owner' &&
                       ` · compartilhado com você (${ROLE_LABELS[store.roleFor(board.id)!].toLowerCase()})`}

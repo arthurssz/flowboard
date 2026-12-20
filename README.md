@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 colaboração com P0.1/P0.2 publicados e regressões reais com uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5/P0.3 privacidade/exportação implementado **localmente**, ainda não publicado; exclusão completa e canal do titular pendentes  
-**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 collaboration with P0.1/P0.2 published and real one-account regressions, but **not proven** with two accounts/direct API · 🔎 Stage 5/P0.3 privacy/export implemented **locally**, not yet published; full account deletion and data-subject channel pending
+**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 colaboração com P0.1/P0.2 publicados e regressões reais com uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5/P0.3 privacidade/exportação/exclusão publicados e verificados com uma conta; canal do titular e matriz com duas contas pendentes  
+**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 collaboration with P0.1/P0.2 published and real one-account regressions, but **not proven** with two accounts/direct API · 🔎 Stage 5/P0.3 privacy/export/deletion published and verified with one account; data-subject channel and two-account matrix pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -247,11 +247,15 @@ fora do repositório (veja `.env.example`). Autenticação e Row Level Security
 fazem parte do desenho, mas as regras reais ainda precisam ser reconciliadas
 e provadas com duas contas e chamadas diretas à API.
 
-A auditoria completa foi feita em 20/12/2026. A Etapa 5 deve corrigir os
-bloqueios antes de abrir o app para outras pessoas: reconciliação do banco,
-erros visíveis, sincronização recuperável, validação do documento,
-privacidade/LGPD, exportação/exclusão, retenção, acessibilidade, desempenho
-e plano de incidentes.
+A auditoria completa foi feita em 20/12/2026. P0.1/P0.2/P0.3 já trataram
+reconciliação, erros visíveis, sincronização recuperável, validação,
+exportação/exclusão e headers; ainda faltam matriz com duas contas/API,
+canal do titular, limpeza automática, acessibilidade completa, desempenho e
+backup comprovado antes de abrir para outras pessoas. Documentos operacionais:
+[privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
+[retenção e eliminação](docs/RETENCAO-E-ELIMINACAO.md),
+[registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md) e
+[plano de incidentes](docs/PLANO-DE-INCIDENTES.md).
 
 This public repository must not contain passwords, private keys, tokens or
 personal data. Authentication and Row Level Security are part of the design,

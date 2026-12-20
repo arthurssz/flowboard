@@ -1,0 +1,71 @@
+# Plano de resposta a incidentes
+
+**Estado em 20/12/2026:** roteiro operacional inicial para um projeto
+pessoal/de portfólio em testes controlados. Ainda não há canal público de
+segurança/titular, responsável formal nomeado, plantão, backup restaurável
+contratado ou revisão jurídica. Este plano não promete prazos de comunicação
+que hoje não possam ser cumpridos; antes de abrir para outras pessoas, o
+mantenedor precisa definir canal, responsáveis e critérios de notificação.
+
+## O que conta como incidente
+
+- Acesso indevido a quadros, perfis, convites ou atividades.
+- Vazamento de token, chave, link de convite ou dado pessoal.
+- Alteração/exclusão indevida, corrupção de documento ou sincronização que
+  sobrescreva trabalho.
+- Indisponibilidade relevante de login, banco, tempo real ou hospedagem.
+- Dependência, provedor ou conta administrativa comprometida.
+- Suspeita razoável de qualquer item acima, mesmo sem confirmação completa.
+
+## Primeiras ações
+
+1. **Preservar evidência mínima:** anotar data/hora, tela/rota, erro visível,
+   commit/deploy e passos para reproduzir, sem copiar senhas, tokens ou dados
+   pessoais desnecessários para issues públicas.
+2. **Conter:** revogar convites/links afetados, encerrar sessões se necessário,
+   desativar temporariamente o recurso afetado e evitar novas escritas quando
+   houver risco de perda/corrupção.
+3. **Proteger credenciais:** se houver suspeita sobre segredo, rotacionar no
+   provedor correspondente e verificar que nenhum valor entrou no GitHub, app
+   ou chat. Nunca colar segredo em documento de incidente.
+4. **Avaliar alcance:** identificar quadros/contas/categorias afetadas com
+   consultas agregadas primeiro; só acessar conteúdo quando indispensável e
+   registrar o motivo.
+5. **Corrigir:** reproduzir em ambiente descartável quando possível, corrigir
+   com teste de regressão, publicar em janela controlada e verificar no real
+   sem expor dados de terceiros.
+6. **Comunicar com honestidade:** se pessoas forem afetadas e houver canal
+   definido, informar o que aconteceu, o que foi contido, o que ainda não se
+   sabe e o que a pessoa deve fazer. Sem canal definido, não inventar contato
+   nem afirmar que a comunicação foi feita.
+7. **Encerrar e aprender:** registrar causa, impacto, correções, pendências e
+   mudanças em testes/documentação. Não fechar incidente só porque o sintoma
+   sumiu.
+
+## Cenários e respostas previstas
+
+| Cenário | Contenção inicial | Verificação |
+| --- | --- | --- |
+| Link de convite vazado | Revogar o convite e gerar outro somente se necessário | Confirmar status revogado e atividade correspondente |
+| Papel/RLS permitindo acesso indevido | Pausar compartilhamento afetado e corrigir policy/RPC com teste descartável | Matriz dono/editor/leitor/não-membro/anon e API direta |
+| Documento corrompido ou conflito | Preservar exportação de recuperação e bloquear sobrescrita silenciosa | Validar documento, versão e fila antes de restaurar |
+| Segredo exposto | Rotacionar/revogar no provedor e varrer repositório/build | Confirmar que o valor antigo não autentica mais |
+| Provedor indisponível | Mostrar erro recuperável e manter fila local | Retomar sincronização sem duplicar/perder alterações |
+| Exclusão indevida | Parar novas exclusões do fluxo afetado e avaliar exportações/backups existentes | Confirmar escopo; não prometer restauração sem backup comprovado |
+
+## Limitações atuais
+
+- Sem canal público para relatos de segurança ou pedidos do titular.
+- Sem responsável formal, substituto, plantão ou acordo de nível de serviço.
+- Plano gratuito atual do Supabase sem backup restaurável contratado; restauração
+  completa não é garantida.
+- Auditoria de dependências ainda bloqueada pelo registro neste ambiente
+  (`npm audit` retornou 403 em 20/12/2026).
+- Colaboração ainda sem matriz completa com duas contas reais/API direta.
+
+## Antes de abrir para outras pessoas
+
+Definir canal e responsáveis, testar restauração/exportação, fechar matriz de
+acesso, concluir auditoria de dependências, revisar retenção e comunicação a
+titulares/autoridade com apoio jurídico quando aplicável, e exercitar este
+plano com um incidente simulado.

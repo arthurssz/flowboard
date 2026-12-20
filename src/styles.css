@@ -2141,3 +2141,67 @@ select:focus-visible {
 .delete-account { display: grid; gap: 10px; margin-top: 14px; }
 .delete-account-label { font-weight: 700; }
 .delete-account .text-input { width: 100%; }
+
+/* Acessibilidade P1: alvos de toque e foco visível sem mudar o visual. */
+.btn-small,
+.filter-chip,
+.label-chip,
+.label-chip-main,
+.label-chip-delete,
+.label-chip-new,
+.detail-clear,
+.role-select {
+  min-height: 44px;
+}
+
+.icon-button,
+.column-delete {
+  width: 44px;
+  height: 44px;
+}
+
+.column-delete svg {
+  width: 17px;
+  height: 17px;
+}
+
+.board-share-button,
+.member-avatars {
+  min-height: 44px;
+}
+
+.label-color {
+  width: 44px;
+  height: 44px;
+}
+
+.check-box {
+  width: 44px;
+  height: 44px;
+}
+
+.switch {
+  height: 44px;
+  padding: 10px 3px;
+}
+
+.dot {
+  position: relative;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: -18px -14px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.card:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid rgba(109, 40, 217, 0.55);
+  outline-offset: 2px;
+}

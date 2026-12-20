@@ -3,6 +3,7 @@ import { canManageMembers } from '../lib/permissions';
 import type { BoardsStore } from '../store/useBoards';
 import { ROLE_LABELS, type Board, type BoardRole } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 interface ShareDialogProps {
   board: Board;
@@ -39,6 +40,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
   const members = store.membersFor(board.id);
   const invites = store.invitesFor(board.id);
   const collaboration = store.collaborationStateFor(board.id);
+  const dialogRef = useModalDialog<HTMLDivElement>(onClose);
 
   async function copyLink(value: string) {
     try {
@@ -76,7 +78,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={`Compartilhar ${board.title}`}>
+    <div ref={dialogRef} tabIndex={-1} className="overlay" role="dialog" aria-modal="true" aria-label={`Compartilhar ${board.title}`}>
       <div className="sheet sheet-share">
         <header className="share-header">
           <div>
@@ -93,7 +95,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
                     }`}
             </p>
           </div>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Fechar" data-autofocus onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" fill="none" strokeWidth="2" strokeLinecap="round" />
             </svg>

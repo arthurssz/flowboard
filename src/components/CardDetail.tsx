@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dueInfo, longDate, relativeTime } from '../lib/dates';
+import { useModalDialog } from '../hooks/useModalDialog';
 import {
   LABEL_COLORS,
   newId,
@@ -61,13 +62,7 @@ export function CardDetail({
   // Se o cartão mudar por fora (ex.: arrastado), o título acompanha.
   useEffect(() => setTitleDraft(card.title), [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialogRef = useModalDialog<HTMLDivElement>(onClose);
 
   const due = card.dueDate ? dueInfo(card.dueDate, listDone) : null;
   const checklistDone = card.checklist.filter((item) => item.done).length;
@@ -127,10 +122,10 @@ export function CardDetail({
   }
 
   return (
-    <div className="overlay overlay-detail" role="dialog" aria-modal="true" aria-label={`Cartão ${card.title}`}>
+    <div ref={dialogRef} tabIndex={-1} className="overlay overlay-detail" role="dialog" aria-modal="true" aria-label={`Cartão ${card.title}`}>
       <div className="sheet sheet-detail">
         <header className="detail-header">
-          <button type="button" className="detail-back" onClick={onClose}>
+          <button type="button" className="detail-back" data-autofocus onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M15 5l-7 7 7 7"

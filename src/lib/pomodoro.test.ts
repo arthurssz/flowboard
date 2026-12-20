@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   clampPomodoroSettings,
+  currentPomodoroSessionNumber,
   finishPomodoroPhase,
   formatTimer,
   idlePomodoro,
@@ -43,4 +44,16 @@ test('configuração personalizada é limitada a valores seguros', () => {
   assert.equal(settings.focusMinutes, 180);
   assert.equal(settings.breakMinutes, 1);
   assert.equal(settings.cyclesBeforeLongBreak, 8);
+});
+
+test('primeira sessão continua sendo sessão 1 ao concluir o foco', () => {
+  const settings = POMODORO_PRESETS['25-5'];
+  const idle = idlePomodoro(settings, { boardId: 'b1', cardId: 'c1', boardTitle: 'Quadro', cardTitle: 'Tarefa' });
+  assert.equal(currentPomodoroSessionNumber(idle), 1);
+  const started = startPomodoro(idle, 0, 's1');
+  assert.equal(currentPomodoroSessionNumber(started), 1);
+  const finished = finishPomodoroPhase(started, settings);
+  assert.equal(currentPomodoroSessionNumber(finished), 1);
+  const rest = startBreakAfterFocus(finished, settings, 10_000);
+  assert.equal(currentPomodoroSessionNumber(rest), 1);
 });

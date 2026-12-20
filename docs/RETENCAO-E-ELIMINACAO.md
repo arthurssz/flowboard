@@ -1,0 +1,68 @@
+# Retenção e eliminação de dados
+
+**Estado em 20/12/2026:** documento operacional de projeto pessoal/de
+portfólio em testes controlados. Ele descreve o comportamento atual e uma
+proposta de prazos para revisão antes de qualquer abertura pública. Não é uma
+política jurídica final, não nomeia responsável/encarregado e não cria um canal
+de contato: canal do titular e responsável ainda precisam ser definidos e
+publicados pelo mantenedor.
+
+## Princípios
+
+- Guardar somente o necessário para autenticação, sincronização, colaboração,
+  histórico do quadro e recuperação de alterações pendentes.
+- Não usar dados do FlowBoard para publicidade nem vender dados pessoais.
+- Permitir exportação e exclusão pelo próprio app quando a conta estiver
+  acessível.
+- Separar claramente o que já é automático do que ainda depende de rotina
+  futura; nenhum prazo proposto abaixo deve ser lido como rotina já instalada.
+
+## Inventário e prazos propostos
+
+| Categoria | Onde fica | Retenção atual | Proposta antes da abertura pública |
+| --- | --- | --- | --- |
+| Perfil e login Google/Supabase Auth | Supabase | Enquanto a conta existir | Apagar na exclusão da conta; revisar contas inativas somente com regra pública e aviso prévio |
+| Quadros próprios, listas, cartões, comentários e automações | Supabase | Enquanto o quadro/conta existir | Apagar com o quadro ou com a conta do dono |
+| Participações e papéis | Supabase | Enquanto a pessoa participar do quadro | Remover ao sair, ser removida, excluir a conta ou excluir o quadro |
+| Convites pendentes | Supabase | Até aceite, recusa, revogação ou expiração | Eliminar registros finalizados após janela curta de auditoria a definir; hoje essa limpeza automática **não existe** |
+| Histórico de atividades | Supabase | Enquanto o quadro existir | Definir janela máxima e anonimização/eliminação programada; hoje não há expurgo automático |
+| Autoria em quadros de terceiros | Supabase/documento do quadro | Anonimizada como “Conta excluída” na exclusão da conta | Manter somente o conteúdo necessário ao histórico do quadro, sem reidentificar a pessoa |
+| Fila de sincronização, recuperação, demo e Pomodoro | Navegador/aparelho | Até sincronizar, apagar dados do demo/site ou o navegador limpar o armazenamento | Manter controles locais de exportação/apagamento e mensagens claras de pendência |
+| Cache do PWA | Navegador/aparelho | Conforme service worker e navegador | Não cachear respostas autenticadas da API; revisar a cada mudança de cache |
+| Código e documentação | GitHub público | Enquanto o repositório existir | Nunca incluir dados pessoais reais, segredos ou exportações de usuários |
+| Logs de provedores | Google, Supabase e Cloudflare | Conforme cada provedor | Inventariar prazos e acessos antes da abertura pública |
+
+## Eliminação disponível hoje
+
+- **Quadro:** o dono pode excluir o quadro; membros, convites e atividades
+  ligados a ele são removidos em cascata no banco.
+- **Conta:** no Perfil, a pessoa pode exportar os dados e excluir
+  definitivamente a conta do FlowBoard digitando `EXCLUIR`. A função do servidor
+  apaga perfil/login do FlowBoard, quadros próprios, participações e convites
+  ligados à conta, e anonimiza autoria em quadros de outras pessoas. Ela não
+  apaga a conta do Google.
+- **Demo e dados locais:** o Perfil permite apagar os dados do demo neste
+  aparelho. Fila de sincronização e recuperação podem ser exportadas antes de
+  limpar o navegador.
+- **Convites:** convites pendentes podem ser revogados pelo dono; o link
+  exibido é removido da tela ao revogar aquele convite.
+
+## Lacunas que impedem tratar isto como política final
+
+1. Canal público do titular e responsável/encarregado não definidos.
+2. Sem rotina automática comprovada para convites finalizados, atividades
+   antigas, contas inativas ou exportações geradas pelo usuário.
+3. Sem inventário fechado de logs, backups e prazos dos provedores. O plano
+   gratuito atual do Supabase não oferece backup restaurável contratado.
+4. Sem revisão jurídica, teste com duas contas reais/API direta ou aceite de
+   abertura pública.
+5. Exclusão em cascata e anonimização foram provadas em Postgres descartável e
+   a migration foi aplicada, mas a exclusão de uma conta real descartável
+   ainda faz parte da matriz pendente.
+
+## Revisão
+
+Revisar este documento quando houver canal público, mudança de provedor/plano,
+rotina automática de limpeza, abertura para outras pessoas ou alteração nas
+categorias de dados. Registrar a data e o que mudou; não prometer prazo que o
+sistema ainda não cumpre.

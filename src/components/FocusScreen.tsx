@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PomodoroController } from '../hooks/usePomodoro';
 import {
+  currentPomodoroSessionNumber,
   formatTimer,
   POMODORO_PRESETS,
   type PomodoroSettings,
@@ -59,7 +60,7 @@ export function FocusScreen({ pomodoro, onBack, canCompleteTask = true, onTaskCo
         <p className="focus-phase">{PHASE_LABELS[state.phase]}</p>
         <h2>{state.task?.cardTitle ?? 'Foco livre'}</h2>
         <p className="focus-task-meta">
-          {state.task ? `${state.task.boardTitle} · sessão ${state.completedFocusCycles + (state.phase === 'focus' ? 1 : 0)}` : 'Inicie pelo detalhe de um cartão para vincular uma tarefa.'}
+          {state.task ? `${state.task.boardTitle} · sessão ${currentPomodoroSessionNumber(state)}` : 'Inicie pelo detalhe de um cartão para vincular uma tarefa.'}
         </p>
 
         <div

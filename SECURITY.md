@@ -27,7 +27,15 @@ terceiros em issues públicas.
 
 - Google OAuth ainda em modo Testing/controlado.
 - Colaboração ainda precisa de matriz com duas contas reais e API direta.
-- Exclusão completa de conta exige função segura no servidor e ainda não está
-  disponível no app.
-- Backup/restauração, plano de incidentes e canal do titular continuam
-  pendentes antes de abertura pública.
+- Exclusão completa de conta está disponível no Perfil após a migration
+  `0003` testada/aplicada; a exclusão de uma conta real descartável ainda faz
+  parte da matriz pendente.
+- Backup/restauração comprovado e canal do titular continuam pendentes antes
+  de abertura pública.
+
+## Documentos operacionais
+
+- [Retenção e eliminação](docs/RETENCAO-E-ELIMINACAO.md)
+- [Registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md)
+- [Plano de incidentes](docs/PLANO-DE-INCIDENTES.md)
+- [Privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md)

@@ -170,6 +170,13 @@ export function startBreakAfterFocus(
   };
 }
 
+export function currentPomodoroSessionNumber(state: PomodoroState): number {
+  if (state.phase === 'focus' && state.status !== 'awaitingTaskAnswer') {
+    return state.completedFocusCycles + 1;
+  }
+  return Math.max(1, state.completedFocusCycles);
+}
+
 export function formatTimer(ms: number): string {
   const totalSeconds = Math.ceil(Math.max(0, ms) / 1000);
   const minutes = Math.floor(totalSeconds / 60);

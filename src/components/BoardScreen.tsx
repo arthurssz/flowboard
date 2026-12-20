@@ -14,6 +14,7 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { boardDueAlerts, dueInfo } from '../lib/dates';
+import { dragAnnouncements, DRAG_SCREEN_READER_INSTRUCTIONS } from '../lib/dragAnnouncements';
 import { isReadOnly, isReadOnlyCloud } from '../lib/permissions';
 import type { BoardsStore } from '../store/useBoards';
 import {
@@ -509,6 +510,12 @@ onClick={() => onStartFocus(board.id)}
 
       <DndContext
         sensors={sensors}
+        accessibility={{
+          announcements: dragAnnouncements(board),
+          screenReaderInstructions: {
+            draggable: DRAG_SCREEN_READER_INSTRUCTIONS,
+          },
+        }}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
