@@ -27,7 +27,7 @@ export function avatarColor(seed: string): string {
 export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialogProps) {
   const [email, setEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<Exclude<BoardRole, 'owner'>>('editor');
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<{ url: string; inviteId: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(
@@ -57,7 +57,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
     setBusy(false);
     if (created) {
       setEmail('');
-      setLink(created);
+      setLink({ url: created.link, inviteId: created.inviteId });
       setNotice(
         `Convite criado para ${clean}. A pessoa precisa entrar com esse e-mail e aceitar explicitamente. Você também pode enviar o link abaixo.`,
       );
@@ -70,8 +70,8 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
     const created = await store.invite(board.id, inviteRole, null);
     setBusy(false);
     if (created) {
-      setLink(created);
-      await copyLink(created);
+      setLink({ url: created.link, inviteId: created.inviteId });
+      await copyLink(created.link);
     }
   }
 
@@ -160,7 +160,7 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
             {link && (
               <input
                 className="text-input share-link-input"
-                value={link}
+                value={link.url}
                 readOnly
                 aria-label="Link de convite"
                 onFocus={(event) => event.target.select()}
@@ -277,7 +277,14 @@ export function ShareDialog({ board, store, currentUserId, onClose }: ShareDialo
                   <button
                     type="button"
                     className="btn btn-ghost btn-small share-revoke"
-                    onClick={() => store.revokeInvite(board.id, invite.id)}
+                    onClick={() =>
+                        void store.revokeInvite(board.id, invite.id).then((revoked) => {
+                          if (revoked && link?.inviteId === invite.id) {
+                            setLink(null);
+                            setNotice('Convite revogado. O link exibido foi removido desta tela.');
+                          }
+                        })
+                      }
                   >
                     Revogar
                   </button>

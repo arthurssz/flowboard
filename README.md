@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5/P0.1 com código e migration ajustados **localmente** após inventário real refeito em 20/12/2026, ainda não aplicados nem testados no ambiente real  
-**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5/P0.1 code and migration adjusted **locally** after the real schema was re-inventoried on 2026-12-20, not yet applied or tested in the real environment
+**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 colaboração com P0.1/P0.2 publicados e regressões reais com uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5/P0.3 privacidade/exportação implementado **localmente**, ainda não publicado; exclusão completa e canal do titular pendentes  
+**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 collaboration with P0.1/P0.2 published and real one-account regressions, but **not proven** with two accounts/direct API · 🔎 Stage 5/P0.3 privacy/export implemented **locally**, not yet published; full account deletion and data-subject channel pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -47,10 +47,9 @@ and accepted.
 - [x] Busca e filtros dentro do quadro (vencendo, alta prioridade, etiqueta)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 - [x] Quadros da conta persistem na nuvem após recarregar
-- [ ] Colaboração completa (Etapa 5): convites por e-mail/link, papéis
-      dono/editor/leitor, tempo real, histórico e migração local→conta
-      ainda não foram comprovados com duas contas; Compartilhar e
-      Atividades falham hoje contra o banco real divergente
+- [ ] Colaboração completa (Etapa 5): P0.1/P0.2 publicados e regressões
+      reais com uma conta aprovadas; convites, papéis, tempo real e histórico
+      ainda não foram comprovados com duas contas/API direta
 - [x] Calendário mensal com agenda do dia, atrasadas em destaque e abertura
       direta do cartão
 - [x] Estatísticas no Perfil e por quadro: estado atual, prioridades,
@@ -62,7 +61,7 @@ and accepted.
 - [x] Manifest, ícones e service worker do PWA publicados
 - [ ] Instalação no Android e abertura offline desde a primeira visita
       ainda precisam de teste real
-- [x] 41 testes automatizados locais (lógica, colaboração e teste estático da migration 0002) e migration ajustada testada em Postgres descartável com fixture exata do schema real; CI publicado ainda corresponde à base anterior
+- [x] Testes automatizados locais e regressões reais descartáveis do P0.1/P0.2; P0.3 local adiciona exportação, páginas legais, headers e migration candidata de exclusão não aplicada
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 

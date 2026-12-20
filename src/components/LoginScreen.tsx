@@ -91,6 +91,12 @@ export function LoginScreen({ onEnterDemo, invitePending, sessionNotice }: Login
           </p>
         )}
 
+        <p className="legal-links login-legal-links">
+          <a href="/privacidade.html">Privacidade</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/termos.html">Termos</a>
+        </p>
+
         <p className="login-footnote">
           {isSupabaseConfigured
             ? 'Grátis · Sem instalar · Funciona no Android'

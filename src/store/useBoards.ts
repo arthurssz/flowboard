@@ -10,6 +10,8 @@ import {
   type RecoveryItem,
   type SyncState,
 } from '../lib/recovery';
+import { buildDataExport, localDataSnapshot, type FlowBoardDataExport } from '../lib/dataExport';
+import type { FocusSessionRecord } from '../lib/stats';
 import {
   nowIso,
   type ActivityEntry,
@@ -25,6 +27,7 @@ import {
   type LoadState,
   type PendingEmailInvite,
   type RealtimeState,
+  type Session,
 } from '../types';
 import {
   addCardOp,
@@ -149,6 +152,11 @@ export interface BoardsStore {
   /** Move o cartão para a lista de conclusão (usado pelo Pomodoro). */
   completeCard: (boardId: string, cardId: string) => void;
   resetDemoData: () => void;
+  eraseDemoData: () => void;
+  exportData: (
+    session: Session,
+    focusHistory: FocusSessionRecord[],
+  ) => Promise<FlowBoardDataExport>;
 
   // ----- Colaboração (Etapa 3; no demo ficam vazios/indisponíveis) -----
   membersFor: (boardId: string) => BoardMember[];
@@ -170,8 +178,8 @@ export interface BoardsStore {
     boardId: string,
     role: Exclude<BoardRole, 'owner'>,
     email: string | null,
-  ) => Promise<string | null>;
-  revokeInvite: (boardId: string, inviteId: string) => void;
+  ) => Promise<{ link: string; inviteId: string } | null>;
+  revokeInvite: (boardId: string, inviteId: string) => Promise<boolean>;
   changeMemberRole: (boardId: string, userId: string, role: BoardRole) => void;
   removeMember: (boardId: string, userId: string) => void;
   /** Conflito de salvamento aguardando decisão da pessoa. */
@@ -223,7 +231,7 @@ export const noCollaboration: Pick<
   leaveBoard: async () => false,
   loadCollaboration: () => undefined,
   invite: async () => null,
-  revokeInvite: () => undefined,
+  revokeInvite: async () => false,
   changeMemberRole: () => undefined,
   removeMember: () => undefined,
   conflictFor: () => false,
@@ -375,6 +383,39 @@ export function useBoards(): BoardsStore {
     setBoards(demoBoards());
   }, []);
 
+  const eraseDemoData = useCallback(() => {
+    setRecoveryItems([]);
+    setPersistenceBlocked(false);
+    setStorageError(null);
+    firstSaveRef.current = false;
+    setBoards([]);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DEMO_BACKUP_KEY);
+    } catch {
+      setToast('Não consegui apagar todos os dados locais neste aparelho.');
+    }
+  }, []);
+
+  const exportData = useCallback(
+    async (session: Session, focusHistory: FocusSessionRecord[]) =>
+      buildDataExport({
+        session,
+        boards: boards.map((board) => ({
+          board,
+          role: null,
+          version: null,
+          members: [],
+          invites: [],
+          activity: [],
+        })),
+        focusHistory,
+        localData: localDataSnapshot(),
+        recoveryItems,
+      }),
+    [boards, recoveryItems],
+  );
+
   const exportRecovery = useCallback(() => {
     downloadRecoveryExport([
       ...recoveryItems,
@@ -428,6 +469,8 @@ export function useBoards(): BoardsStore {
     setAutomation,
     completeCard,
     resetDemoData,
+    eraseDemoData,
+    exportData,
     ...noCollaboration,
   };
 }

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6d28d9" />
+    <title>Privacidade · FlowBoard</title>
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f7f5ff; color: #21183d; line-height: 1.65; }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+      h1 { color: #4c1d95; line-height: 1.15; }
+      h2 { margin-top: 32px; color: #4c1d95; }
+      a { color: #5b21b6; font-weight: 700; }
+      .notice { background: #fff; border: 1px solid #ddd4f3; border-radius: 18px; padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">← Voltar ao FlowBoard</a></p>
+      <h1>Política de privacidade</h1>
+      <p><strong>Última atualização:</strong> 20 de dezembro de 2026.</p>
+      <div class="notice">
+        <p>
+          O FlowBoard é um projeto pessoal/de portfólio, em testes controlados.
+          O login com Google ainda está em modo <strong>Testing</strong>. Esta página
+          descreve o funcionamento atual com transparência, mas o projeto ainda não
+          está pronto para abertura pública ampla.
+        </p>
+      </div>
+
+      <h2>Dados tratados</h2>
+      <ul>
+        <li><strong>Modo demo:</strong> quadros, cartões e histórico de foco ficam no navegador/aparelho, sem conta.</li>
+        <li><strong>Login Google:</strong> nome, e-mail e foto de perfil fornecidos pelo Google/Supabase Auth, quando disponíveis.</li>
+        <li><strong>Quadros na nuvem:</strong> título, listas, cartões, descrições, prazos, etiquetas, checklist, comentários, automações e papéis de membros.</li>
+        <li><strong>Colaboração:</strong> membros, convites pendentes, e-mail convidado, papel, expiração e histórico de atividades do quadro.</li>
+        <li><strong>Aparelho:</strong> fila de sincronização pendente, preferências e histórico do Pomodoro, dados de recuperação e cache do PWA.</li>
+      </ul>
+      <p>
+        Tokens de convite não ficam gravados em texto puro no banco; apenas o hash
+        é armazenado. E-mails de colegas não são exibidos na lista de membros.
+      </p>
+
+      <h2>Finalidades</h2>
+      <p>
+        Os dados são usados para autenticação, sincronização dos quadros,
+        colaboração entre membros convidados, histórico de atividades,
+        recuperação de alterações pendentes e funcionamento do PWA.
+      </p>
+
+      <h2>Operadores e locais</h2>
+      <ul>
+        <li><strong>Google:</strong> autenticação OAuth.</li>
+        <li><strong>Supabase:</strong> autenticação, banco de dados e tempo real; projeto configurado na região de São Paulo (<code>sa-east-1</code>).</li>
+        <li><strong>Cloudflare Pages:</strong> hospedagem dos arquivos públicos do app.</li>
+        <li><strong>GitHub:</strong> código-fonte público do portfólio, sem dados pessoais reais ou segredos.</li>
+      </ul>
+
+      <h2>Retenção proposta</h2>
+      <ul>
+        <li>Quadros e comentários: enquanto a conta/quadro existir ou até exclusão pelo dono.</li>
+        <li>Convites: até aceite, recusa, revogação ou expiração; registros finalizados ainda podem permanecer para auditoria até uma rotina de limpeza ser implementada.</li>
+        <li>Atividades: enquanto o quadro existir, salvo rotina futura de retenção/limpeza.</li>
+        <li>Dados locais: até você apagar dados do site/demo, sair e limpar o navegador, ou o navegador remover o armazenamento.</li>
+      </ul>
+      <p>
+        Esta retenção ainda é uma proposta operacional do projeto em teste, não uma
+        política pública final revisada juridicamente.
+      </p>
+
+      <h2>Seus direitos e controles atuais</h2>
+      <ul>
+        <li>Exportar seus dados em JSON pelo Perfil do app.</li>
+        <li>Apagar dados do modo demo neste aparelho pelo Perfil.</li>
+        <li>Sair da conta, revogar convites pendentes e excluir quadros próprios.</li>
+        <li>Solicitar acesso, correção, portabilidade ou eliminação quando houver canal do titular definido.</li>
+      </ul>
+      <p>
+        A exclusão completa da conta ainda não está disponível no app, porque exige
+        função segura no servidor. Também <strong>ainda não há um canal do titular
+        definido</strong>; ele precisa ser publicado antes de abrir o FlowBoard para
+        outras pessoas. Não inventamos um e-mail de contato nesta página.
+      </p>
+
+      <h2>Segurança</h2>
+      <p>
+        O banco usa Row Level Security, grants mínimos e RPCs estreitas para
+        colaboração. Mesmo assim, por ser um projeto em teste, evite guardar dados
+        sensíveis, senhas ou informações de terceiros sem necessidade.
+      </p>
+
+      <p><a href="/termos.html">Termos de uso</a></p>
+    </main>
+  </body>
+</html>

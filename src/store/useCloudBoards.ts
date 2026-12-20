@@ -51,6 +51,8 @@ import {
   type SyncQueueItem,
 } from '../lib/syncQueue';
 import { validateBoard } from '../lib/documentValidation';
+import { buildDataExport, localDataSnapshot } from '../lib/dataExport';
+import type { FocusSessionRecord } from '../lib/stats';
 import { getSupabase } from '../lib/supabase';
 import {
   newId,
@@ -67,6 +69,7 @@ import {
   type LoadState,
   type PendingEmailInvite,
   type RealtimeState,
+  type Session,
   IDLE_COLLABORATION,
 } from '../types';
 import {
@@ -972,7 +975,7 @@ export function useCloudBoards(
       boardId: string,
       role: Exclude<BoardRole, 'owner'>,
       email: string | null,
-    ): Promise<string | null> => {
+    ): Promise<{ link: string; inviteId: string } | null> => {
       const supabase = supabaseRef.current;
       const current = userRef.current;
       const cleanEmail = email ? normalizeEmail(email) : null;
@@ -1001,7 +1004,7 @@ export function useCloudBoards(
         setSectionState(boardId, 'invites', (state) =>
           collaborationReady(state, 'invites'),
         );
-        return link;
+        return { link, inviteId: created.id };
       } catch (error) {
         showToast(
           friendlyCollaborationError(
@@ -1153,6 +1156,77 @@ export function useCloudBoards(
     lastSyncedAt,
   };
 
+  const exportData = useCallback(
+    async (session: Session, focusHistory: FocusSessionRecord[]) => {
+      const supabase = supabaseRef.current;
+      const current = userRef.current;
+      const errors: string[] = [];
+      const boardData = await Promise.all(
+        boardsRef.current.map(async (board) => {
+          const role = rolesRef.current[board.id] ?? null;
+          if (!supabase || !current) {
+            return {
+              board,
+              role,
+              version: versionsRef.current[board.id] ?? null,
+              members: membersRef.current[board.id] ?? [],
+              invites: invitesRef.current[board.id] ?? [],
+              activity: activity[board.id] ?? [],
+            };
+          }
+          const [membersResult, invitesResult, activityResult] = await Promise.allSettled([
+            fetchMembers(supabase, board.id),
+            role === 'owner' ? fetchInvites(supabase, board.id) : Promise.resolve([]),
+            fetchActivity(supabase, board.id, 500),
+          ]);
+          if (membersResult.status === 'rejected') {
+            errors.push(`Membros de “${board.title}” não puderam ser exportados.`);
+          }
+          if (invitesResult.status === 'rejected') {
+            errors.push(`Convites de “${board.title}” não puderam ser exportados.`);
+          }
+          if (activityResult.status === 'rejected') {
+            errors.push(`Atividades de “${board.title}” não puderam ser exportadas.`);
+          }
+          return {
+            board,
+            role,
+            version: versionsRef.current[board.id] ?? null,
+            members: membersResult.status === 'fulfilled' ? membersResult.value : [],
+            invites: invitesResult.status === 'fulfilled' ? invitesResult.value : [],
+            activity: activityResult.status === 'fulfilled' ? activityResult.value : [],
+          };
+        }),
+      );
+      let pendingEmailInvites = emailInvites;
+      if (supabase && current) {
+        try {
+          pendingEmailInvites = await listMyEmailInvites(supabase);
+        } catch {
+          errors.push('Convites pendentes para o seu e-mail não puderam ser exportados.');
+        }
+      } else {
+        errors.push('Sem conexão com a nuvem: exportação limitada aos dados já carregados e locais.');
+      }
+      const localData = localDataSnapshot();
+      if (current) {
+        localData['flowboard.syncQueue.v1.currentUser'] = queueRef.current.filter(
+          (item) => item.userId === current.id,
+        );
+      }
+      return buildDataExport({
+        session,
+        boards: boardData,
+        pendingEmailInvites,
+        focusHistory,
+        localData,
+        recoveryItems,
+        errors,
+      });
+    },
+    [activity, emailInvites, recoveryItems],
+  );
+
   return {
     boards,
     cloud: true,
@@ -1292,6 +1366,8 @@ export function useCloudBoards(
       mutate(boardId, (current) => completeCardOp(current, cardId).board, events);
     },
     resetDemoData: () => undefined,
+    eraseDemoData: () => undefined,
+    exportData,
 
     membersFor: (boardId) => members[boardId] ?? [],
     invitesFor: (boardId) => invites[boardId] ?? [],
@@ -1318,16 +1394,21 @@ export function useCloudBoards(
       if (!supabase) {
         setInvites((current) => ({ ...current, [boardId]: previous }));
         showToast('Conexão com a nuvem indisponível. O convite não foi revogado.');
-        return;
+        return Promise.resolve(false);
       }
-      revokeInviteDb(supabase, inviteId)
-        .then(() => showToast('Convite revogado.'))
+      return revokeInviteDb(supabase, inviteId)
+        .then(() => {
+          showToast('Convite revogado.');
+          loadCollaboration(boardId);
+          return true;
+        })
         .catch((error) => {
           setInvites((current) => ({ ...current, [boardId]: previous }));
           showToast(
             friendlyCollaborationError(error, 'Não consegui revogar o convite. Tente de novo.'),
           );
           loadCollaboration(boardId);
+          return false;
         });
     },
     changeMemberRole: (boardId, userId, role) => {

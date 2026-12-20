@@ -408,6 +408,11 @@ export default function App() {
           focusHistory={pomodoro.history}
           onSignOut={signOut}
           onResetDemoData={localStore.resetDemoData}
+          onEraseDemoData={() => {
+            localStore.eraseDemoData();
+            pomodoro.clearLocalData();
+          }}
+          onExportData={() => store.exportData(session, pomodoro.history)}
           onOpenFocus={() => setScreen({ name: 'focus' })}
         />
       )}

@@ -197,3 +197,12 @@ DDL/publicação**:
 6. Testar com duas contas reais: convite link/e-mail, aceite/recusa, papéis,
    remoção/saída, realtime, histórico e chamadas diretas à API como
    anon/editor/viewer/não-membro.
+
+
+## P0.3 candidata — não aplicada
+
+`migrations/0003_stage5_privacy_candidate.sql` propõe evento de revogação,
+limites básicos do documento e RPC de exclusão completa da própria conta.
+Ela **não foi aplicada** e não deve ser executada sem autorização específica
+para DDL, inventário/backup, teste em Postgres descartável com fixture do
+schema real e matriz com duas contas.

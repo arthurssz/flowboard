@@ -66,8 +66,8 @@ implementação.
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
 - [x] Corrigir sincronização, recuperação e risco de perda de dados — P0.2 publicado e regressão real aprovada (criar quadro/cartão, persistência, Compartilhar/Atividades, exclusão); fila offline coberta por testes locais, sem teste real de queda de rede
 - [ ] Validar limites/estrutura do documento e histórico de atividades — validação profunda no cliente publicada no P0.2; limites equivalentes no banco exigem migration separada/autorização
-- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 local usa RPCs, oculta e-mail de colegas e exige aceite; falta prova com duas contas/API
-- [ ] Exportação, exclusão de conta, retenção e limpeza de dados
-- [ ] Política de privacidade, termos e canal do titular
+- [ ] Revisar convites, exposição de e-mail e aceite explícito — P0.1 publicado oculta e-mail de colegas e exige aceite; P0.3 local remove link da tela ao revogar; falta prova com duas contas/API e evento de revogação no banco
+- [ ] Exportação, exclusão de conta, retenção e limpeza de dados — exportação JSON e apagar demo implementados localmente no P0.3; exclusão completa é migration candidata não aplicada e retenção/limpeza automática pendentes
+- [ ] Política de privacidade, termos e canal do titular — páginas candidatas locais no P0.3; canal do titular ainda não definido/publicado
 - [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes
 - [ ] Só abrir para outras pessoas depois dos itens P0 e do aceite com duas contas

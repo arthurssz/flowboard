@@ -208,6 +208,18 @@ export function usePomodoro() {
     [],
   );
 
+  const clearLocalData = useCallback(() => {
+    setHistory([]);
+    historyRef.current = [];
+    setState(idlePomodoro(settingsRef.current));
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+      localStorage.removeItem(STATE_KEY);
+    } catch {
+      // A limpeza em memória já foi aplicada; storage pode estar indisponível.
+    }
+  }, []);
+
   return {
     settings,
     setSettings,
@@ -219,6 +231,7 @@ export function usePomodoro() {
     pause,
     reset,
     end,
+    clearLocalData,
     answerTaskCompletion,
   };
 }

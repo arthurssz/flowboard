@@ -2129,3 +2129,11 @@ select:focus-visible {
   background: var(--violet);
   color: #fff;
 }
+
+/* ---------- P0.3 privacidade ---------- */
+.privacy-card p { color: var(--muted); line-height: 1.55; }
+.privacy-card .btn { width: 100%; }
+.legal-links { font-weight: 750; }
+.legal-links a { color: var(--violet-dark); text-underline-offset: 3px; }
+.login-legal-links { text-align: center; margin: 16px 0 0; }
+.btn-danger-outline { color: var(--danger); border-color: #f3c2c2; }

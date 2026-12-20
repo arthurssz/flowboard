@@ -4,6 +4,7 @@ import type { FocusSessionRecord } from '../lib/stats';
 import type { Board, Session } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatsPanel } from './StatsPanel';
+import { downloadDataExport, type FlowBoardDataExport } from '../lib/dataExport';
 
 interface ProfileScreenProps {
   session: Session;
@@ -11,6 +12,8 @@ interface ProfileScreenProps {
   focusHistory: FocusSessionRecord[];
   onSignOut: () => void;
   onResetDemoData: () => void;
+  onEraseDemoData: () => void;
+  onExportData: () => Promise<FlowBoardDataExport>;
   onOpenFocus: () => void;
 }
 
@@ -21,15 +24,39 @@ export function ProfileScreen({
   focusHistory,
   onSignOut,
   onResetDemoData,
+  onEraseDemoData,
+  onExportData,
   onOpenFocus,
 }: ProfileScreenProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmingErase, setConfirmingErase] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
   const { canInstall, installed, install } = usePwaInstall();
   const isDemo = session.kind === 'demo';
   const displayName = isDemo ? 'Modo demo' : (session.name ?? 'Sua conta');
   const displayDetail = isDemo
     ? 'Você está explorando sem conta. Os dados ficam só neste aparelho.'
     : (session.email ?? 'Conectado com Google');
+
+  async function exportData() {
+    if (exporting) return;
+    setExporting(true);
+    setPrivacyNotice(null);
+    try {
+      const payload = await onExportData();
+      downloadDataExport(payload);
+      setPrivacyNotice(
+        payload.errors.length > 0
+          ? 'Exportação baixada com avisos de leitura. Confira o campo errors do arquivo.'
+          : 'Exportação baixada em JSON.',
+      );
+    } catch {
+      setPrivacyNotice('Não consegui exportar agora. Verifique a conexão e tente novamente.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <main className="screen profile-screen">
@@ -94,6 +121,52 @@ export function ProfileScreen({
         </p>
       </section>
 
+      <section className="profile-section privacy-card" aria-label="Privacidade e seus dados">
+        <h2>Privacidade e seus dados</h2>
+        <p>
+          Baixe uma cópia em JSON dos seus quadros, colaboração visível para você,
+          convites pendentes, atividades retornadas pela API, histórico de foco e
+          dados locais conhecidos deste aparelho. Tokens de convite não são exportados.
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={exporting}
+          onClick={() => void exportData()}
+        >
+          {exporting ? 'Preparando exportação…' : 'Exportar meus dados'}
+        </button>
+        {privacyNotice && <p className="stats-note" role="status">{privacyNotice}</p>}
+        <p className="legal-links">
+          <a href="/privacidade.html">Política de privacidade</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/termos.html">Termos de uso</a>
+        </p>
+        {isDemo ? (
+          <>
+            <p>
+              No demo, apagar remove os quadros e o histórico de foco deste aparelho.
+              Exporte antes se quiser guardar uma cópia.
+            </p>
+            <button
+              type="button"
+              className="btn btn-outline btn-danger-outline"
+              onClick={() => setConfirmingErase(true)}
+            >
+              Apagar dados do demo neste aparelho
+            </button>
+          </>
+        ) : (
+          <p>
+            A exclusão completa da conta ainda não está disponível no app: ela exige
+            uma função segura no servidor para apagar conta, quadros próprios,
+            participações e anonimizar registros compartilhados. Não tratamos sair
+            da conta como exclusão. O canal do titular ainda precisa ser definido
+            antes de abrir o FlowBoard para outras pessoas.
+          </p>
+        )}
+      </section>
+
       {isDemo && (
         <button
           type="button"
@@ -107,6 +180,20 @@ export function ProfileScreen({
       <button type="button" className="btn btn-ghost btn-sign-out" onClick={onSignOut}>
         Sair
       </button>
+
+      {confirmingErase && (
+        <ConfirmDialog
+          title="Apagar dados do demo?"
+          message="Os quadros locais e o histórico de foco deste aparelho serão apagados. Esta ação não pode ser desfeita."
+          confirmLabel="Apagar"
+          onConfirm={() => {
+            onEraseDemoData();
+            setConfirmingErase(false);
+            setPrivacyNotice('Dados do demo apagados deste aparelho.');
+          }}
+          onCancel={() => setConfirmingErase(false)}
+        />
+      )}
 
       {confirmingReset && (
         <ConfirmDialog
