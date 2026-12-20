@@ -55,8 +55,10 @@ dentro do escopo de portfólio do projeto.
   pendente e já-membro bloqueados, link com aceite explícito como Editor e
   reuso negado após `0008`/`0009` + service worker v6. QA limpo, restando
   só o quadro **Teste**. Suíte: 107/107 testes.
+- Canal público de privacidade/LGPD, segurança e suporte definido:
+  flowboard.contato@gmail.com, monitorado pelo responsável do projeto.
 - Continuam pendentes conflito simultâneo na UI, exclusão de conta real
-  descartável, canal do titular/segurança, backup restaurável,
+  descartável, backup restaurável,
   `npm audit` (403), PWA instalado/offline, TalkBack/fonte grande, Google
   Testing e aceite de Souza; não abrir ao público ainda.
 

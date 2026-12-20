@@ -3,9 +3,9 @@
 **Estado em 20/12/2026:** documento operacional de projeto pessoal/de
 portfólio em testes controlados. Ele descreve o comportamento atual e uma
 proposta de prazos para revisão antes de qualquer abertura pública. Não é uma
-política jurídica final, não nomeia responsável/encarregado e não cria um canal
-de contato: canal do titular e responsável ainda precisam ser definidos e
-publicados pelo mantenedor.
+política jurídica final nem nomeia responsável/encarregado formal. O canal
+público de privacidade/LGPD, segurança e suporte é
+[flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável do projeto.
 
 ## Princípios
 
@@ -49,7 +49,7 @@ publicados pelo mantenedor.
 
 ## Lacunas que impedem tratar isto como política final
 
-1. Canal público do titular e responsável/encarregado não definidos.
+1. Responsável/encarregado formal não definido; canal público: [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com).
 2. Rotina de retenção provada em Postgres descartável e aplicada ao banco
    real (migration `0004`: convites finalizados após 90 dias, atividades após
    365 dias, só `service_role`), com contagens preservadas; `pg_cron` 1.6.4
@@ -65,7 +65,7 @@ publicados pelo mantenedor.
 
 ## Revisão
 
-Revisar este documento quando houver canal público, mudança de provedor/plano,
+Revisar este documento quando houver mudança de canal, provedor/plano,
 rotina automática de limpeza, abertura para outras pessoas ou alteração nas
 categorias de dados. Registrar a data e o que mudou; não prometer prazo que o
 sistema ainda não cumpre.

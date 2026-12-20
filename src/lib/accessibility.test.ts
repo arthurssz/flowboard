@@ -91,13 +91,13 @@ test('cartão abre por teclado mesmo com filtro e alvos têm 44px', () => {
   assert.doesNotMatch(read('../components/StatsPanel.tsx'), /conclusãoões/);
 });
 
-test('documentos operacionais são honestos e ligados sem inventar canal', () => {
+test('documentos operacionais são honestos e ligados com canal público definido', () => {
   const retention = read('../../docs/RETENCAO-E-ELIMINACAO.md');
   const record = read('../../docs/REGISTRO-DE-TRATAMENTO.md');
   const incidents = read('../../docs/PLANO-DE-INCIDENTES.md');
   for (const doc of [retention, record, incidents]) {
-    assert.match(doc, /não.*canal|canal.*não|sem canal/i);
-    assert.doesNotMatch(doc, /[\w.+-]+@[\w-]+\.[\w.-]+/);
+    assert.match(doc, /flowboard\.contato@gmail\.com/);
+    assert.doesNotMatch(doc, /canal.*ainda não|ainda não há.*canal|sem canal público/i);
   }
   assert.match(read('../../README.md'), /RETENCAO-E-ELIMINACAO\.md/);
   assert.match(read('../../README.md'), /REGISTRO-DE-TRATAMENTO\.md/);

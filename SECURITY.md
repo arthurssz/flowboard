@@ -5,10 +5,11 @@ Ele não deve ser tratado como serviço público pronto para dados sensíveis.
 
 ## Como relatar uma vulnerabilidade
 
-Ainda não há um canal público dedicado de segurança definido. Antes de abrir
-o projeto para outras pessoas, um canal precisa ser publicado aqui e na
-política de privacidade. Não envie senhas, tokens, chaves ou dados pessoais de
-terceiros em issues públicas.
+Envie relatos de segurança, pedidos de privacidade/LGPD ou suporte para
+**[flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com)**, canal monitorado pelo responsável do projeto. Não
+envie senhas, tokens, chaves ou dados pessoais de terceiros em issues
+públicas; para vulnerabilidades, descreva impacto e reprodução sem expor
+segredos.
 
 ## Regras do projeto
 
@@ -42,8 +43,9 @@ terceiros em issues públicas.
   real no aparelho, PWA instalado/offline, TalkBack/fonte grande e backup
   restaurável do banco continuam pendentes.
 - A migration `0004` de retenção foi aplicada e verificada, só para
-  `service_role`; `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo. Canal
-  do titular/segurança continua pendente antes de abertura pública.
+  `service_role`; `pg_cron` agenda diariamente às 03:17 America/Sao_Paulo.
+  Canal público de privacidade/LGPD, segurança e suporte:
+  [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com).
 - A versão 0.5.0 adiciona E2E leve do demo, verificação de links/docs e
   correções estáticas de acessibilidade, publicada e verificada no app real.
 

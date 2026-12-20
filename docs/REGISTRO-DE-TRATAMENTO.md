@@ -2,9 +2,10 @@
 
 **Estado em 20/12/2026:** registro técnico inicial do FlowBoard, projeto
 pessoal/de portfólio em testes controlados. Ele ajuda a inventariar operações,
-mas não substitui análise jurídica, não nomeia controlador/operador/encarregado
-e não inventa canal do titular. Esses papéis e o canal precisam ser definidos
-pelo mantenedor antes de abrir o app para outras pessoas.
+mas não substitui análise jurídica nem nomeia controlador/operador/encarregado.
+O canal público para pedidos do titular, segurança e suporte é
+[flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável do projeto; os papéis
+jurídicos formais ainda precisam ser definidos antes de abrir o app.
 
 ## Operações inventariadas
 
@@ -40,15 +41,15 @@ pelo mantenedor antes de abrir o app para outras pessoas.
 - Controles atuais: exportação JSON, apagar demo, excluir quadros próprios,
   revogar convites, sair de quadro e excluir definitivamente a conta do
   FlowBoard pelo Perfil.
-- Canal para pedidos do titular ainda não foi definido/publicado; sem ele, o
-  registro está incompleto para abertura pública.
+- Canal para pedidos do titular, segurança e suporte:
+  [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável do projeto.
 - Medidas técnicas: RLS, grants mínimos, RPCs `security definer` estreitas,
   hash de token de convite, CSP/headers, varredura de segredos, testes e CI.
 - Incidentes: ver [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
 
 ## Pendências do registro
 
-1. Definir papéis jurídicos, responsável/encarregado e canal do titular.
+1. Definir papéis jurídicos e responsável/encarregado formal.
 2. Confirmar bases legais, prazos de logs/backups e subprocessadores de cada
    provedor.
 3. Concluir auditoria de dependências quando o registro permitir

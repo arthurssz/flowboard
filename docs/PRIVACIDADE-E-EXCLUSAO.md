@@ -11,14 +11,15 @@ Estado em 20/12/2026: exportação/páginas/headers publicados; exclusão comple
 - Link de convite removido da tela quando o convite exibido é revogado.
 - Headers/CSP em `public/_headers`.
 - `LICENSE` e `SECURITY.md`.
+- Canal público de privacidade/LGPD, segurança e suporte:
+  [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável do projeto.
 
 ## O que ainda não existe
 
-- Canal do titular definido/publicado.
 - Exclusão de uma conta real descartável dentro da matriz com duas contas.
-- Revisão jurídica e definição de papéis/canal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
+- Revisão jurídica e definição de papéis jurídicos/responsável formal; registro técnico e plano inicial estão em [REGISTRO-DE-TRATAMENTO.md](REGISTRO-DE-TRATAMENTO.md) e [PLANO-DE-INCIDENTES.md](PLANO-DE-INCIDENTES.md).
 - Conflito simultâneo na UI (conflito de versão via API já provado).
-- Canal de segurança, backup restaurável, PWA instalado/offline,
+- Backup restaurável, PWA instalado/offline,
   TalkBack/fonte grande, Google fora de Testing e aceite de Souza; não
   abrir ao público ainda.
 - Auditoria de dependências concluída: `npm audit` retornou 403 neste ambiente em 20/12/2026.

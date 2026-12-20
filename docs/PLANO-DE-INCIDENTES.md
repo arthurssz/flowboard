@@ -1,11 +1,13 @@
 # Plano de resposta a incidentes
 
 **Estado em 20/12/2026:** roteiro operacional inicial para um projeto
-pessoal/de portfólio em testes controlados. Ainda não há canal público de
-segurança/titular, responsável formal nomeado, plantão, backup restaurável
-contratado ou revisão jurídica. Este plano não promete prazos de comunicação
-que hoje não possam ser cumpridos; antes de abrir para outras pessoas, o
-mantenedor precisa definir canal, responsáveis e critérios de notificação.
+pessoal/de portfólio em testes controlados. O canal público de
+segurança/titular/suporte é [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com), monitorado pelo responsável
+do projeto. Ainda não há responsável formal nomeado, plantão, backup
+restaurável contratado ou revisão jurídica. Este plano não promete prazos de
+comunicação que hoje não possam ser cumpridos; antes de abrir para outras
+pessoas, o mantenedor precisa definir responsáveis formais e critérios de
+notificação.
 
 ## O que conta como incidente
 
@@ -34,10 +36,10 @@ mantenedor precisa definir canal, responsáveis e critérios de notificação.
 5. **Corrigir:** reproduzir em ambiente descartável quando possível, corrigir
    com teste de regressão, publicar em janela controlada e verificar no real
    sem expor dados de terceiros.
-6. **Comunicar com honestidade:** se pessoas forem afetadas e houver canal
-   definido, informar o que aconteceu, o que foi contido, o que ainda não se
-   sabe e o que a pessoa deve fazer. Sem canal definido, não inventar contato
-   nem afirmar que a comunicação foi feita.
+6. **Comunicar com honestidade:** se pessoas forem afetadas, informar pelo
+   canal público [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com) e/ou contato direto quando cabível o que
+   aconteceu, o que foi contido, o que ainda não se sabe e o que a pessoa
+   deve fazer, sem afirmar comunicação que não foi feita.
 7. **Encerrar e aprender:** registrar causa, impacto, correções, pendências e
    mudanças em testes/documentação. Não fechar incidente só porque o sintoma
    sumiu.
@@ -55,7 +57,7 @@ mantenedor precisa definir canal, responsáveis e critérios de notificação.
 
 ## Limitações atuais
 
-- Sem canal público para relatos de segurança ou pedidos do titular.
+- Canal público de segurança/titular/suporte: [flowboard.contato@gmail.com](mailto:flowboard.contato@gmail.com).
 - Sem responsável formal, substituto, plantão ou acordo de nível de serviço.
 - Plano gratuito atual do Supabase sem backup restaurável contratado; restauração
   completa não é garantida.
@@ -70,7 +72,7 @@ mantenedor precisa definir canal, responsáveis e critérios de notificação.
 
 ## Antes de abrir para outras pessoas
 
-Definir canal e responsáveis, testar restauração/exportação, concluir
+Definir responsáveis formais, testar restauração/exportação, concluir
 auditoria de dependências, revisar retenção e comunicação a
 titulares/autoridade com apoio jurídico quando aplicável, e exercitar este
 plano com um incidente simulado.

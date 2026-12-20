@@ -62,6 +62,7 @@ test('headers e documentos legais mantêm estado honesto e CSP restritiva', () =
   assert.match(headers, /connect-src 'self' https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co/);
   assert.match(headers, /frame-ancestors 'none'/);
   assert.match(privacy, /Google.*Testing|modo de teste/i);
-  assert.match(privacy, /canal.*ainda não|ainda não há um canal/i);
+  assert.match(privacy, /mailto:flowboard\.contato@gmail\.com/);
+  assert.match(terms, /mailto:flowboard\.contato@gmail\.com/);
   assert.match(terms, /não abra|não deve ser usado|projeto pessoal/i);
 });

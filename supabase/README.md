@@ -247,7 +247,7 @@ descartável continua pendente.
   como Editor e reuso foi negado.
 - Suíte local após as correções: 107/107 testes. QA limpo, restando só o
   quadro **Teste**. Google continua em Testing, sem backup restaurável no
-  plano Free, sem canal do titular/segurança, `npm audit` bloqueado com
+  plano Free, canal público flowboard.contato@gmail.com, `npm audit` bloqueado com
   403, PWA instalado/offline e TalkBack/fonte grande sem prova completa,
   exclusão de conta descartável real e conflito simultâneo na UI pendentes,
   sem aceite de Souza e sem abertura pública ainda.
