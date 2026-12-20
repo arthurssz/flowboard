@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** ✅ Etapas 1–4 construídas e publicadas · 🧪 teste real de login em andamento · 🔎 Etapa 5 de revisão/segurança planejada  
-**Status:** ✅ Stages 1–4 built and published · 🧪 real sign-in testing in progress · 🔎 Stage 5 review/security planned
+**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 (colaboração) com código publicado, mas **não comprovada** com duas contas — Compartilhar/Atividades falham no banco real · 🔎 Etapa 5 em revisão/correções, começando pela documentação  
+**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 (collaboration) code published but **not proven** with two accounts — Share/Activity fail against the real database · 🔎 Stage 5 under review/fixes, starting with documentation
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -23,7 +23,15 @@ project and developed 100% from an Android phone, using only free tools. The
 design is modern and UX-focused: light theme, solid violet as the primary
 color, and thumb-first navigation.
 
-## O que já funciona · What works today
+## Estado comprovado · Proven state
+
+Os itens marcados foram exercitados no app publicado ou em testes
+automatizados. Código publicado não é tratado aqui como sinônimo de
+funcionalidade testada e aceita.
+
+Checked items were exercised in the published app or automated tests.
+Published code is not treated here as proof that a feature was tested
+and accepted.
 
 - [x] Tela de login com prévia do app e modo demonstração sem conta
 - [x] Login com Google via Supabase Auth (ativado ao configurar as variáveis)
@@ -38,10 +46,11 @@ color, and thumb-first navigation.
 - [x] Checklist com progresso e comentários dentro do cartão
 - [x] Busca e filtros dentro do quadro (vencendo, alta prioridade, etiqueta)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
-- [x] Colaboração: quadros na nuvem com sincronização em tempo real,
-      convite por e-mail e por link, papéis de dono/editor/leitor
-      (leitor somente leitura), histórico de atividades e migração
-      dos quadros locais para a conta no primeiro login
+- [x] Quadros da conta persistem na nuvem após recarregar
+- [ ] Colaboração completa (Etapa 5): convites por e-mail/link, papéis
+      dono/editor/leitor, tempo real, histórico e migração local→conta
+      ainda não foram comprovados com duas contas; Compartilhar e
+      Atividades falham hoje contra o banco real divergente
 - [x] Calendário mensal com agenda do dia, atrasadas em destaque e abertura
       direta do cartão
 - [x] Estatísticas no Perfil e por quadro: estado atual, prioridades,
@@ -50,8 +59,10 @@ color, and thumb-first navigation.
       mover ao completar a checklist e destacar/subir prazos próximos
 - [x] Pomodoro com presets 15/5, 25/5, 50/10 e tempos personalizados,
       pausa curta/longa e início a partir de um cartão
-- [x] PWA instalável, com abertura offline do app já carregado
-- [x] Testes automatizados e CI no GitHub Actions
+- [x] Manifest, ícones e service worker do PWA publicados
+- [ ] Instalação no Android e abertura offline desde a primeira visita
+      ainda precisam de teste real
+- [x] 16 testes automatizados de lógica pura e CI no GitHub Actions
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 
@@ -119,8 +130,9 @@ O FlowBoard tem manifest, ícones e service worker próprio. Os PNGs dos ícones
 são artefatos gerados localmente por `scripts/generate-icons.mjs`, usando só
 APIs nativas do Node.js; eles não são versionados e são recriados
 automaticamente antes de `dev`, `build` e `preview` (ou manualmente com
-`npm run generate:icons`). Depois da primeira abertura, o app shell pode
-carregar offline e mostrar dados já disponíveis no aparelho. O service worker
+`npm run generate:icons`). Depois de uma visita completa, o app shell tende a
+carregar offline e mostrar dados já disponíveis no aparelho; isso ainda
+não foi comprovado em todos os cenários de primeira visita/atualização. O service worker
 cacheia apenas assets estáticos da própria origem; não cacheia Supabase,
 autenticação, APIs ou tokens. Quadros da nuvem ainda precisam de conexão para
 sincronizar, e edição offline completa da nuvem não é prometida nesta etapa.
@@ -129,7 +141,8 @@ FlowBoard includes a manifest, icons and a custom service worker. Icon PNGs
 are generated locally by `scripts/generate-icons.mjs` using only native
 Node.js APIs; they are not committed and are recreated automatically before
 `dev`, `build` and `preview` (or manually with `npm run generate:icons`).
-After the first visit, the app shell can load offline. Only same-origin static
+After a complete visit, the app shell is expected to load offline; this
+has not yet been proven for every first-visit/update scenario. Only same-origin static
 assets are cached; Supabase, authentication, APIs and tokens are never cached.
 Cloud boards still need a connection to sync.
 
@@ -161,25 +174,33 @@ npm run preview
 2. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e
    `VITE_SUPABASE_ANON_KEY` com os valores do seu projeto.
 3. Reinicie `npm run dev`. O botão "Continuar com Google" passa a funcionar.
-4. Para a colaboração, aplique a migration do banco seguindo
-   [supabase/README.md](supabase/README.md).
+4. Para estudar o desenho da colaboração em um projeto novo e vazio,
+   leia [supabase/README.md](supabase/README.md). Não aplique a migration
+   `0001` sobre um banco existente sem antes inventariar e reconciliar o
+   schema.
 
-No projeto real do FlowBoard, a migration da Etapa 3 já foi aplicada no
-Supabase, a demo foi publicada no Cloudflare Pages, as variáveis foram ligadas
-no ambiente publicado e o domínio foi autorizado no Google/Supabase. Ainda
-faltam concluir os testes de login, sincronização, convites e tempo real com
-contas reais.
+No projeto real do FlowBoard, um script SQL foi executado no Supabase e as
+cinco tabelas existem, mas o schema real **diverge** da migration versionada
+`0001` (colunas, funções, policies e grants diferentes). Portanto, não
+afirmamos que a migration `0001` foi aplicada como escrita. A demo está
+publicada no Cloudflare Pages, as variáveis estão ligadas no ambiente
+publicado, o domínio foi autorizado no Google/Supabase e o login Google foi
+testado em modo controlado. Reconciliação do banco e testes de colaboração
+com duas contas são itens da Etapa 5.
 
-In the real FlowBoard project, the Stage 3 migration has already been applied
-to Supabase, the demo has been published on Cloudflare Pages, production
-environment variables are wired and the domain is authorized in Google/Supabase.
-Real-account sign-in, sync, invite and realtime testing still needs completion.
+In the real FlowBoard project, a SQL script was executed in Supabase and the
+five tables exist, but the real schema **diverges** from versioned migration
+`0001` (different columns, functions, policies and grants). We therefore do
+not claim migration `0001` was applied as written. The demo is published on
+Cloudflare Pages, production variables are wired, the domain is authorized in
+Google/Supabase and Google sign-in was tested in controlled mode. Database
+reconciliation and two-account collaboration tests are Stage 5 work.
 
 ## Tecnologias · Tech stack
 
 - **React + TypeScript + Vite** — interface / interface
 - **@dnd-kit** — arrastar e soltar com mouse, toque e teclado
-- **Supabase** — autenticação, banco de dados e tempo real / auth, database and realtime
+- **Supabase** — autenticação e banco de dados; tempo real ainda não comprovado / auth and database; realtime not yet proven
 - **PWA** — manifest e service worker próprios / custom manifest and service worker
 - **GitHub Actions** — testes, typecheck, build e varredura de segredos / CI checks
 - **Cloudflare Pages** — hospedagem gratuita da demo publicada /
@@ -195,44 +216,51 @@ src/
   hooks/        Pomodoro e instalação PWA
   lib/          Supabase, colaboração, permissões, datas, calendário,
                 estatísticas, automações e Pomodoro
-  store/        Estado dos quadros: demo local e nuvem sincronizada
+  store/        Estado dos quadros: demo local e nuvem
   types.ts      Modelo de dados
   styles.css    Sistema visual (cores, espaçamentos, componentes)
 public/         Manifest e service worker do PWA (ícones PNG são gerados)
 scripts/        Geração de ícones e verificações locais
-supabase/       Migration SQL da colaboração + guia de aplicação
+supabase/       Desenho/migration SQL da colaboração + guia e ressalvas
 ```
 
-## Arquitetura da colaboração · Collaboration architecture
+## Arquitetura pretendida da colaboração · Intended collaboration architecture
 
-O conteúdo de cada quadro (listas, cartões, etiquetas e automações) é um
-documento JSON versionado; membros, papéis, convites e histórico são tabelas
-relacionais protegidas por Row Level Security. Edições simultâneas usam
-concorrência otimista: ninguém sobrescreve o trabalho de outra pessoa em
-silêncio — o app avisa e a pessoa escolhe a versão. Detalhes e trade-offs em
-[supabase/README.md](supabase/README.md).
+No desenho versionado, o conteúdo de cada quadro (listas, cartões, etiquetas
+e automações) é um documento JSON versionado; membros, papéis, convites e
+histórico são tabelas relacionais protegidas por Row Level Security. Edições
+simultâneas usam concorrência otimista. Isso **não** é ainda uma garantia
+comprovada no ambiente real: o schema atual diverge do desenho, a proteção
+completa contra perda (fila persistente, retry e recuperação ao fechar) é
+item da Etapa 5 e colaboração/RLS ainda precisam de teste com duas contas.
+Detalhes e trade-offs em [supabase/README.md](supabase/README.md).
 
-Each board's content (lists, cards, labels and automations) is a versioned
-JSON document; members, roles, invites and activity are relational tables
-protected by Row Level Security. Simultaneous edits use optimistic
-concurrency: nobody silently overwrites someone else's work — the app warns
-and the person chooses a version.
+In the versioned design, each board's content is a versioned JSON document;
+members, roles, invites and activity are relational tables protected by Row
+Level Security, and simultaneous edits use optimistic concurrency. This is
+**not** yet a proven guarantee in the real environment: the current schema
+diverges from the design, complete loss protection is Stage 5 work, and
+collaboration/RLS still need two-account testing.
 
 ## Segurança e limitações · Security and limitations
 
 Este repositório é público e não deve conter senhas, chaves privadas, tokens
 ou dados pessoais. Configurações reais vivem apenas em variáveis de ambiente
-fora do repositório (veja `.env.example`). O acesso aos dados é controlado por
-autenticação e Row Level Security.
+fora do repositório (veja `.env.example`). Autenticação e Row Level Security
+fazem parte do desenho, mas as regras reais ainda precisam ser reconciliadas
+e provadas com duas contas e chamadas diretas à API.
 
-A Etapa 5 fará uma nova análise completa e as correções necessárias antes de
-abrir o app para outras pessoas, incluindo testes reais de colaboração/RLS,
-sincronização e recuperação, retenção, exportação/exclusão de conta, LGPD,
-privacidade/termos, acessibilidade, desempenho e plano de incidentes.
+A auditoria completa foi feita em 20/12/2026. A Etapa 5 deve corrigir os
+bloqueios antes de abrir o app para outras pessoas: reconciliação do banco,
+erros visíveis, sincronização recuperável, validação do documento,
+privacidade/LGPD, exportação/exclusão, retenção, acessibilidade, desempenho
+e plano de incidentes.
 
 This public repository must not contain passwords, private keys, tokens or
-personal data. Stage 5 will repeat the full review and apply the necessary
-fixes before opening the app to other people.
+personal data. Authentication and Row Level Security are part of the design,
+but the real rules still need reconciliation and proof with two accounts and
+direct API calls. The full audit was completed on 2026-12-20; Stage 5 must
+fix the blockers before opening the app to other people.
 
 ## Roteiro · Roadmap
 

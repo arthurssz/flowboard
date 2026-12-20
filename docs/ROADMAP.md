@@ -4,7 +4,11 @@ Regras do projeto: **100% gratuito** e **100% desenvolvido a partir de um
 celular Android**. O estilo visual de cada tela é aprovado antes da
 implementação.
 
-## Etapa 1 — Fundação ✅
+> Estados usados neste roteiro: **código pronto**, **publicado**, **testado
+> no ambiente real** e **aceito** são coisas diferentes. Um item só é marcado
+> como concluído quando há evidência correspondente.
+
+## Etapa 1 — Fundação 🟢 publicada e testada no uso pessoal
 - [x] Estrutura do projeto (React + TypeScript + Vite)
 - [x] Login com Google (Supabase Auth, ativado via variáveis de ambiente)
 - [x] Tela "Meus quadros": criar, renomear e excluir quadros, com busca e progresso
@@ -13,7 +17,7 @@ implementação.
 - [x] Modelos prontos: pessoal, estudos, trabalho e em branco
 - [x] Modo demonstração sem login, com dados salvos no aparelho
 
-## Etapa 2 — Cartões completos ✅
+## Etapa 2 — Cartões completos 🟢 publicada e testada no uso pessoal
 - [x] Detalhe do cartão com salvamento automático: descrição e prazo
       inteligente ("Hoje", "Amanhã", "Atrasado há 2d")
 - [x] Etiquetas coloridas reutilizáveis por quadro e prioridade
@@ -22,38 +26,48 @@ implementação.
 - [x] Busca e filtros dentro do quadro (arrastar pausa durante o filtro)
 - [x] Avisos de prazo dentro do app, no quadro e em "Meus quadros"
 
-## Etapa 3 — Colaboração ✅ construída
-- [x] Quadros na nuvem (Supabase) com sincronização; demo continua local
-- [x] Convite por e-mail e por link (token com hash no banco, expiração)
-- [x] Papéis: dono, editor e leitor (leitor somente leitura, imposto
-      pela interface e pela Row Level Security do banco)
-- [x] Atualizações em tempo real, com aviso de conflito em vez de
-      sobrescrever edição alheia
-- [x] Histórico de atividades do quadro
-- [x] Migração dos quadros locais para a conta no primeiro login
-- [x] Migration aplicada no projeto Supabase real e tabelas verificadas
-- [x] Publicar a demo e ligar variáveis/domínio
+## Etapa 3 — Colaboração 🟡 código publicado, não comprovada
+- [x] Código de quadros na nuvem, convites, papéis, tempo real, histórico e
+      migração local→conta publicado
+- [x] Login Google testado em modo controlado e quadro da conta persistindo
+      após recarregar
+- [x] Demo publicada e variáveis/domínio ligados
       (https://flowboard-souza.pages.dev/)
-- [ ] Testar login, sincronização, convites, papéis e tempo real com duas contas
+- [ ] Compartilhar e Atividades funcionando contra o banco real
+- [ ] Convite por e-mail e por link comprovados de ponta a ponta
+- [ ] Papéis dono/editor/leitor e RLS comprovados com duas contas e API direta
+- [ ] Atualizações em tempo real e conflito simultâneo comprovados
+- [ ] Histórico de atividades confiável e controlado pelo banco
+- [ ] Migração dos quadros locais para a conta comprovada sem perda
+- [ ] Schema real reconciliado com a migration versionada, sem apagar dados
 
-## Etapa 4 — Diferenciais e acabamento ✅ construída
+> Um script SQL foi executado no Supabase real e as cinco tabelas existem,
+> mas o schema diverge da migration `0001`. Não considerar a migration como
+> aplicada como escrita.
+
+## Etapa 4 — Diferenciais e acabamento 🟢 publicada e testada no uso pessoal
 - [x] Calendário mensal com agenda do dia e abertura direta do cartão
 - [x] Estatísticas no Perfil e por quadro, sem inventar histórico antigo
 - [x] Automações prontas por quadro, ligáveis/desligáveis
 - [x] Modo foco com Pomodoro, presets e tempos personalizados
-- [x] App instalável no Android (PWA) e abertura offline do app carregado
-- [x] Testes automáticos ampliados e integração contínua
-- [x] Documentação completa em português e inglês
+- [x] Manifest, ícones e service worker do PWA publicados
+- [x] Testes automáticos de lógica pura e integração contínua
+- [x] README em português e inglês; roadmap e guia Supabase em português
 - [x] Publicação da demo no Cloudflare Pages
-- [ ] Teste no celular com login real e instalação PWA
+- [x] Login real no celular testado em modo controlado
+- [ ] Instalação do PWA no Android, abertura offline e atualização testadas
+- [ ] Logout/login e demo em contexto limpo retestados
 
 ## Etapa 5 — Revisão, segurança e correções 🔎
-- [ ] Repetir a análise completa de produto, código, segurança e LGPD
-- [ ] Testar colaboração e RLS com duas contas reais
+- [x] Auditoria completa de produto, código, segurança e LGPD (20/12/2026)
+- [ ] Corrigir documentação e issues para refletir o estado real
+- [ ] Reconciliar schema real e app sem apagar dados
+- [ ] Parar de engolir erros em Compartilhar, Atividades e convites
+- [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
 - [ ] Corrigir sincronização, recuperação e risco de perda de dados
 - [ ] Validar limites/estrutura do documento e histórico de atividades
 - [ ] Revisar convites, exposição de e-mail e aceite explícito
 - [ ] Exportação, exclusão de conta, retenção e limpeza de dados
 - [ ] Política de privacidade, termos e canal do titular
 - [ ] Acessibilidade, desempenho, backup/restauração e plano de incidentes
-- [ ] Só abrir para outras pessoas depois desta etapa
+- [ ] Só abrir para outras pessoas depois dos itens P0 e do aceite com duas contas

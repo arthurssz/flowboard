@@ -1,10 +1,21 @@
-# FlowBoard no Supabase — Etapa 3 (colaboração)
+# FlowBoard no Supabase — desenho da Etapa 3 (colaboração)
 
-Este guia aplica o banco da colaboração no projeto Supabase gratuito
-do FlowBoard. É um passo manual único, feito pelo navegador — o app
-não cria tabelas sozinho.
+> **Estado real em 20/12/2026:** um script SQL foi executado no projeto
+> Supabase do FlowBoard e as cinco tabelas existem, mas o schema real
+> **diverge** da migration versionada `0001` em colunas, funções, policies,
+> triggers e grants. Compartilhar, Atividades e convites não estão
+> comprovados e falham contra esse banco. Não trate este guia como prova de
+> que a migration `0001` foi aplicada como escrita no projeto real.
+>
+> A reconciliação segura, sem apagar dados, é trabalho da Etapa 5 e exige
+> inventário do schema, migration própria, autorização explícita para DDL e
+> teste com duas contas. Não rode a `0001` por cima do banco real esperando
+> que ela corrija divergências.
 
-## Como aplicar a migration
+Este guia descreve o desenho versionado e como estudá-lo em um projeto novo
+e vazio. O app não cria tabelas sozinho.
+
+## Como estudar/aplicar em projeto novo e vazio
 
 1. Abra o [Supabase Dashboard](https://supabase.com/dashboard) e entre
    no projeto **flowboard**.
@@ -19,8 +30,12 @@ não cria tabelas sozinho.
    `activity_log` estão na publicação `supabase_realtime`
    (a migration já faz isso; é só conferir).
 
-O script é idempotente: rodar de novo não apaga dados nem quebra o
-que já existe. Ele nunca apaga tabelas.
+O script usa `if not exists` em partes da criação, mas isso **não** o torna
+uma migration de reconciliação: ele não adiciona colunas/constraints a
+tabelas divergentes já existentes, não define todos os grants mínimos e pode
+falhar ou manter estrutura errada sobre um schema diferente. Antes de usar em
+qualquer banco com dados, inventarie colunas, constraints, policies, funções,
+triggers, grants e publication e compare com o arquivo.
 
 ## Ligando o app ao projeto
 
@@ -60,8 +75,8 @@ domínio público em **Authorized JavaScript origins** quando publicar.
 **Por que o conteúdo é jsonb e não tabelas de listas/cartões?**
 O quadro inteiro é editado como um documento só no app (arrastar
 cartões mexe em várias listas de uma vez). Guardar o documento numa
-linha torna o salvamento atômico, o tempo real trivial (uma linha
-muda, todo mundo recebe) e o código muito mais simples — ideal para
+linha torna o salvamento atômico, simplifica o desenho de tempo real (uma linha
+muda e pode ser transmitida aos membros) e deixa o código mais simples — ideal para
 o tamanho deste projeto. O que precisa de segurança e consulta de
 verdade (membros, papéis, convites, histórico) é relacional.
 
@@ -79,12 +94,13 @@ Trade-offs assumidos, com os olhos abertos:
   própria é o caminho — a interface do app já isola essa mudança
   na camada de store.
 
-## Segurança (Row Level Security)
+## Segurança pretendida (Row Level Security)
 
-Todas as tabelas têm RLS ativado. Resumo das regras, impostas pelo
-banco mesmo se alguém chamar a API direto com a chave pública:
+No desenho da migration `0001`, todas as tabelas têm RLS ativado. Resumo das
+regras pretendidas — **ainda não comprovadas no banco real divergente**:
 
-- Sem login: **nada** é visível ou editável.
+- Sem login: nada deveria ser visível ou editável; isso depende também de
+  grants/EXECUTE mínimos, que precisam ser explicitados e testados.
 - Quadro: só membros leem; dono/editor escrevem; **leitor não
   escreve**; só o dono exclui o quadro e gerencia membros/convites.
 - Um quadro nunca fica sem dono (gatilho bloqueia remover/rebaixar
@@ -95,12 +111,24 @@ banco mesmo se alguém chamar a API direto com a chave pública:
   membro. O token em si nunca fica no banco.
 - Convite por e-mail é reivindicado no login por
   `claim_email_invites`, só quando o e-mail da conta confere.
-- Histórico: membros leem e registram em seu próprio nome; ninguém
-  edita ou apaga registros pelo app.
+- Histórico: no desenho atual, membros leem e inserem com `actor_id`
+  próprio, mas `actor_name`, tipo e mensagem ainda são escolhidos pelo
+  cliente; controlar isso no banco é item da Etapa 5.
 - Perfis: cada pessoa vê o próprio e o de colegas de quadro — e de
   mais ninguém.
 
-## Limitações conhecidas
+## Limitações e divergências conhecidas
+
+- O banco real diverge da `0001`: por exemplo, usa `profiles.name`,
+  `board_members.created_at/invited_by`, convites com
+  `invited_by/accepted_at/revoked_at` e funções como `accept_invite`,
+  `create_invite` e `shares_board`, enquanto o app/migration esperam
+  `display_name`, `joined_at`, `status/created_by`, `actor_name`,
+  `accept_board_invite`, `claim_email_invites` e `shares_board_with`.
+- Mesmo a `0001` como desenho precisa de endurecimento: grants mínimos,
+  EXECUTE restrito dos helpers, validação/limites do documento, versão não
+  manipulável, convites/membros/atividade controlados pelo banco e e-mail de
+  colegas oculto por padrão.
 
 - Convite por e-mail **não envia e-mail** sozinho (isso exigiria um
   serviço de envio): a pessoa entra automaticamente ao logar com
