@@ -3,8 +3,12 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** ✅ Etapas 1–4 construídas · 🧪 publicação e teste real de login pendentes · 🔎 Etapa 5 de revisão/segurança planejada  
-**Status:** ✅ Stages 1–4 built · 🧪 publishing and real sign-in testing pending · 🔎 Stage 5 review/security planned
+**Status:** ✅ Etapas 1–4 construídas e publicadas · 🧪 teste real de login em andamento · 🔎 Etapa 5 de revisão/segurança planejada  
+**Status:** ✅ Stages 1–4 built and published · 🧪 real sign-in testing in progress · 🔎 Stage 5 review/security planned
+
+**Demo:** https://flowboard-souza.pages.dev/  
+O login Google está em modo de teste controlado; o modo demo é aberto.
+Google sign-in is in controlled testing mode; demo mode is open.
 
 ## Sobre o projeto · About
 
@@ -161,13 +165,15 @@ npm run preview
    [supabase/README.md](supabase/README.md).
 
 No projeto real do FlowBoard, a migration da Etapa 3 já foi aplicada no
-Supabase. Ainda faltam publicar a demo, ligar as variáveis no ambiente
-publicado, autorizar o domínio no Google/Supabase e testar login,
-sincronização, convites e tempo real com contas reais.
+Supabase, a demo foi publicada no Cloudflare Pages, as variáveis foram ligadas
+no ambiente publicado e o domínio foi autorizado no Google/Supabase. Ainda
+faltam concluir os testes de login, sincronização, convites e tempo real com
+contas reais.
 
 In the real FlowBoard project, the Stage 3 migration has already been applied
-to Supabase. Publishing the demo, wiring production environment variables,
-authorizing the public domain and testing with real accounts are still pending.
+to Supabase, the demo has been published on Cloudflare Pages, production
+environment variables are wired and the domain is authorized in Google/Supabase.
+Real-account sign-in, sync, invite and realtime testing still needs completion.
 
 ## Tecnologias · Tech stack
 
@@ -176,8 +182,8 @@ authorizing the public domain and testing with real accounts are still pending.
 - **Supabase** — autenticação, banco de dados e tempo real / auth, database and realtime
 - **PWA** — manifest e service worker próprios / custom manifest and service worker
 - **GitHub Actions** — testes, typecheck, build e varredura de segredos / CI checks
-- **Cloudflare Pages** — hospedagem gratuita planejada, ainda não publicada /
-  planned free hosting, not published yet
+- **Cloudflare Pages** — hospedagem gratuita da demo publicada /
+  free hosting for the published demo
 
 ## Estrutura · Project structure
 

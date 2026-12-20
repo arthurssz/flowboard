@@ -32,8 +32,9 @@ implementação.
 - [x] Histórico de atividades do quadro
 - [x] Migração dos quadros locais para a conta no primeiro login
 - [x] Migration aplicada no projeto Supabase real e tabelas verificadas
-- [ ] Publicar a demo, ligar variáveis/domínio e testar login, sincronização,
-      convites, papéis e tempo real com duas contas
+- [x] Publicar a demo e ligar variáveis/domínio
+      (https://flowboard-souza.pages.dev/)
+- [ ] Testar login, sincronização, convites, papéis e tempo real com duas contas
 
 ## Etapa 4 — Diferenciais e acabamento ✅ construída
 - [x] Calendário mensal com agenda do dia e abertura direta do cartão
@@ -43,7 +44,8 @@ implementação.
 - [x] App instalável no Android (PWA) e abertura offline do app carregado
 - [x] Testes automáticos ampliados e integração contínua
 - [x] Documentação completa em português e inglês
-- [ ] Publicação da demo e teste no celular com login real
+- [x] Publicação da demo no Cloudflare Pages
+- [ ] Teste no celular com login real e instalação PWA
 
 ## Etapa 5 — Revisão, segurança e correções 🔎
 - [ ] Repetir a análise completa de produto, código, segurança e LGPD
