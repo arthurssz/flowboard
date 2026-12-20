@@ -62,7 +62,7 @@ export function StatsPanel({ boards, focusHistory, board, onClose }: StatsPanelP
 
       <section className="stats-section">
         <h3>Últimos 7 dias</h3>
-        <div className="weekly-chart" aria-label="Conclusões e criações dos últimos sete dias">
+        <div className="weekly-chart" role="img" aria-label="Gráfico de conclusões e criações dos últimos sete dias">
           {stats.weekly.map((day) => (
             <div className="weekly-day" key={day.key}>
               <div className="weekly-bars">

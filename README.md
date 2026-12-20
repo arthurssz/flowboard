@@ -3,8 +3,8 @@
 > Quadro Kanban colaborativo — organize projetos, tarefas e equipes em um só lugar.
 > Collaborative Kanban board — organize projects, tasks and teams in one place.
 
-**Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 Etapa 3 colaboração com P0.1/P0.2 publicados e regressões reais com uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5/P0.3 privacidade/exportação/exclusão publicados e verificados com uma conta; canal do titular e matriz com duas contas pendentes  
-**Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 Stage 3 collaboration with P0.1/P0.2 published and real one-account regressions, but **not proven** with two accounts/direct API · 🔎 Stage 5/P0.3 privacy/export/deletion published and verified with one account; data-subject channel and two-account matrix pending
+**Versão local:** `0.5.0` em preparação (publicada nesta fatia) · **Status:** 🟢 Etapas 1, 2 e 4 publicadas e testadas no uso pessoal · 🟡 colaboração com regressões reais de uma conta, mas **não comprovada** com duas contas/API direta · 🔎 Etapa 5 avançou em sincronização, privacidade, PWA, backup/importação, desfazer exclusões e acessibilidade; canal do titular, retenção automática aplicada e matriz com duas contas continuam pendentes  
+**Local version:** `0.5.0` in preparation (not published in this slice) · **Status:** 🟢 Stages 1, 2 and 4 published and tested in personal use · 🟡 collaboration has real one-account regressions but is **not proven** with two accounts/direct API · 🔎 Stage 5 progressed across sync, privacy, PWA, backup/import, undo delete and accessibility; data-subject channel, applied retention automation and the two-account matrix remain pending
 
 **Demo:** https://flowboard-souza.pages.dev/  
 O login Google está em modo de teste controlado; o modo demo é aberto.
@@ -62,6 +62,15 @@ and accepted.
 - [ ] Instalação no Android e abertura offline desde a primeira visita
       ainda precisam de teste real
 - [x] Testes automatizados locais e regressões reais descartáveis do P0.1/P0.2; P0.3 adiciona exportação, páginas legais, headers e exclusão completa testada em Postgres descartável; migration `0003` autorizada, testada e aplicada ao Supabase real em 20/12/2026
+- [x] Importação de backup JSON como cópias novas validadas, sem sobrescrever
+      quadros; “mover cartão para…” acessível; desfazer exclusão de
+      cartão/lista por 10 segundos
+- [x] Code splitting das telas/painéis pesados e aviso de atualização do PWA
+      aguardando confirmação, sem trocar a versão no meio de uma edição
+- [x] E2E leve local do demo e auditoria estática de acessibilidade
+      (contraste AA, headings, alvos, foco, zoom/reflow) na versão local 0.5.0
+- [ ] Migration candidata `0004` de retenção automática: testada em Postgres
+      descartável, **não aplicada** ao Supabase real
 
 ## Etapa 4 em detalhe · Stage 4 in detail
 
@@ -151,7 +160,8 @@ Cloud boards still need a connection to sync.
 
 ## Como rodar localmente · Running locally
 
-Pré-requisitos: Node.js 18+ e npm.
+Pré-requisitos: Node.js 22.12+ e npm. A versão mínima acompanha o Vite 8 e
+os testes Node que importam módulos TypeScript diretamente.
 
 ```bash
 npm install
@@ -164,11 +174,19 @@ app roda em **modo demo** com dados de exemplo.
 Verificações:
 
 ```bash
-npm test
-npm run lint
-npm run build
-npm run preview
+npm test          # unidade/integração da lógica (Node test runner)
+npm run lint      # typecheck + varredura de segredos + links internos/docs
+npm run build     # build de produção em dist/
+npm run test:e2e  # build + E2E leve do demo (servidor local + lógica real)
+npm run preview   # serve o build localmente
 ```
+
+O E2E leve não usa Playwright nem instala navegador: ele serve `dist/` em
+`127.0.0.1`, busca shell/manifest/service worker/páginas públicas por HTTP e
+exercita seed/persistência/criar/mover/desfazer/exportar/importar com as
+mesmas funções do app. Ele **não** prova toque/drag visual, instalação PWA,
+TalkBack ou colaboração com duas contas; esses itens continuam dependendo de
+regressão no aparelho/navegador real.
 
 ### Ativando o login com Google · Enabling Google sign-in
 
@@ -203,7 +221,7 @@ Google/Supabase and Google sign-in was tested in controlled mode. Stage 5/P0.1 p
 - **@dnd-kit** — arrastar e soltar com mouse, toque e teclado
 - **Supabase** — autenticação e banco de dados; tempo real ainda não comprovado / auth and database; realtime not yet proven
 - **PWA** — manifest e service worker próprios / custom manifest and service worker
-- **GitHub Actions** — testes, typecheck, build e varredura de segredos / CI checks
+- **GitHub Actions** — testes, typecheck, build, segredos e links / CI checks
 - **Cloudflare Pages** — hospedagem gratuita da demo publicada /
   free hosting for the published demo
 
@@ -221,51 +239,86 @@ src/
   types.ts      Modelo de dados
   styles.css    Sistema visual (cores, espaçamentos, componentes)
 public/         Manifest e service worker do PWA (ícones PNG são gerados)
-scripts/        Geração de ícones e verificações locais
-supabase/       Desenho/migration SQL da colaboração + guia e ressalvas
+docs/           Roadmap, privacidade, retenção, tratamento e incidentes
+scripts/        Ícones, segredos, links internos e E2E leve do demo
+supabase/       Migrations SQL da colaboração + guia e ressalvas
 ```
 
-## Arquitetura pretendida da colaboração · Intended collaboration architecture
+## Arquitetura e decisões · Architecture and decisions
 
-No desenho versionado, o conteúdo de cada quadro (listas, cartões, etiquetas
-e automações) é um documento JSON versionado; membros, papéis, convites e
-histórico são tabelas relacionais protegidas por Row Level Security. Edições
-simultâneas usam concorrência otimista. Isso **não** é ainda uma garantia
-comprovada no ambiente real: o schema atual diverge do desenho, a proteção
-completa contra perda (fila persistente, retry e recuperação ao fechar) é
-item da Etapa 5 e colaboração/RLS ainda precisam de teste com duas contas.
-Detalhes e trade-offs em [supabase/README.md](supabase/README.md).
+```text
+React + TypeScript (PWA, mobile-first)
+        │
+        ├─ Modo demo ── localStorage no aparelho
+        │
+        └─ Conta Google ── Supabase Auth
+                              │
+                              ├─ boards.document (jsonb) + version
+                              ├─ profiles / board_members / board_invites
+                              └─ activity_log + RPCs estreitas + RLS
+Cloudflare Pages serve o build estático e os headers de segurança.
+```
 
-In the versioned design, each board's content is a versioned JSON document;
-members, roles, invites and activity are relational tables protected by Row
-Level Security, and simultaneous edits use optimistic concurrency. This is
-**not** yet a proven guarantee in the real environment: the current schema
-diverges from the design, complete loss protection is Stage 5 work, and
-collaboration/RLS still need two-account testing.
+| Decisão | Por quê | Trade-off assumido |
+| --- | --- | --- |
+| Conteúdo do quadro em documento JSONB versionado | Arrastar cartões altera várias listas; salvar o documento é atômico e simplifica realtime/concorrência otimista. | Sem fusão automática de edições simultâneas no mesmo cartão; consultas finas por cartão varrem documentos no cliente. |
+| Membros, convites e atividade relacionais | Papéis, expiração, revogação e histórico precisam de regras e consultas próprias no banco. | Mais schema/RPCs para manter e testar, especialmente RLS com duas contas. |
+| Demo e nuvem compartilham operações puras (`boardOps`) | Criar/mover/desfazer/automações se comportam igual nos dois modos. | A camada de store precisa traduzir persistência local e fila de sincronização sem vazar detalhes para as telas. |
+| Fila persistente de sincronização no aparelho | Edições sobrevivem a reload/offline temporário e podem ser reenviadas com retry. | Se o navegador apagar o armazenamento local antes do envio, a fila local se perde; conflito exige escolha da pessoa. |
+| PWA com service worker próprio e cache mínimo | Shell/páginas legais/assets funcionam melhor offline sem guardar dados da conta. | Instalação/atualização/offline ainda precisam de prova completa no Android real. |
+| Importação sempre como cópias com ids novos | Restaurar backup nunca sobrescreve nem colide com quadros existentes. | Membros, convites, atividades e foco do arquivo não são recriados. |
+
+In English: board content is a versioned JSONB document for atomic saves and
+optimistic concurrency, while members, invites and activity stay relational
+for authorization and history. Demo and cloud share pure board operations;
+cloud edits use a persistent local sync queue. The main trade-offs are no
+automatic merge for simultaneous edits to the same card, client-side scans for
+fine-grained card queries, and collaboration still needing a two-account/API
+proof before public opening. Details: [supabase/README.md](supabase/README.md).
 
 ## Segurança e limitações · Security and limitations
 
 Este repositório é público e não deve conter senhas, chaves privadas, tokens
 ou dados pessoais. Configurações reais vivem apenas em variáveis de ambiente
-fora do repositório (veja `.env.example`). Autenticação e Row Level Security
-fazem parte do desenho, mas as regras reais ainda precisam ser reconciliadas
-e provadas com duas contas e chamadas diretas à API.
+fora do repositório (veja `.env.example`). A chave anon/publishable do
+Supabase é pública por design; quem deve proteger os dados é RLS + grants
+mínimos + RPCs estreitas. A chave `service_role`/secret nunca vai para o app,
+GitHub ou navegador. Convites guardam só hash do token no banco, e-mail de
+colegas não é exposto na lista de membros e aceite de convite é explícito.
 
-A auditoria completa foi feita em 20/12/2026. P0.1/P0.2/P0.3 já trataram
-reconciliação, erros visíveis, sincronização recuperável, validação,
-exportação/exclusão e headers; ainda faltam matriz com duas contas/API,
-canal do titular, limpeza automática, acessibilidade completa e prova de
-PWA/backup no aparelho real antes de abrir para outras pessoas. Documentos operacionais:
+Estado honesto em 20/12/2026:
+
+- Migrations `0002` (reconciliação) e `0003` (privacidade/exclusão/limites)
+  foram testadas em Postgres descartável, autorizadas e aplicadas ao Supabase
+  real com verificações pós-aplicação; colaboração/RLS **ainda não** foram
+  provados com duas contas reais e chamadas diretas à API.
+- Exportação JSON, importação como cópias, apagar demo e exclusão completa de
+  conta existem; a exclusão de uma conta real descartável ainda faz parte da
+  matriz pendente.
+- A migration `0004` de retenção automática é candidata testada localmente e
+  **não aplicada**; prazos e agendamento precisam de autorização/confirmação.
+- Ainda faltam canal público do titular/segurança, revisão jurídica/papéis,
+  backup restaurável no plano gratuito, exercício do plano de incidentes e
+  auditoria de dependências quando o registro permitir (`npm audit` retornou
+  403 neste ambiente em 20/12/2026).
+- Não abrir para outras pessoas antes da matriz com duas contas/API, do canal
+  de contato e do aceite final.
+
+Documentos operacionais:
 [privacidade e exclusão](docs/PRIVACIDADE-E-EXCLUSAO.md),
 [retenção e eliminação](docs/RETENCAO-E-ELIMINACAO.md),
-[registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md) e
-[plano de incidentes](docs/PLANO-DE-INCIDENTES.md).
+[registro de tratamento](docs/REGISTRO-DE-TRATAMENTO.md),
+[plano de incidentes](docs/PLANO-DE-INCIDENTES.md) e
+[SECURITY.md](SECURITY.md). Mudanças por versão: [CHANGELOG.md](CHANGELOG.md).
 
 This public repository must not contain passwords, private keys, tokens or
-personal data. Authentication and Row Level Security are part of the design,
-but the real rules still need reconciliation and proof with two accounts and
-direct API calls. The full audit was completed on 2026-12-20; Stage 5 must
-fix the blockers before opening the app to other people.
+personal data. The Supabase anon/publishable key is public by design; data
+protection depends on RLS, minimal grants and narrow RPCs. Migrations `0002`
+and `0003` were tested, authorized and applied to the real project, but
+collaboration/RLS are still not proven with two real accounts and direct API
+calls. Retention migration `0004` is only a tested candidate, not applied.
+Do not open the app to other people before the two-account/API matrix, a
+public contact channel and final acceptance.
 
 ## Roteiro · Roadmap
 

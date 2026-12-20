@@ -16,8 +16,8 @@
   --background: #f8f7fc;
   --surface: #ffffff;
   --ink: #17122b;
-  --muted: #6f6885;
-  --faint: #9b94b3;
+  --muted: #5f5878;
+  --faint: #6a6282;
   --border: #e7e3f5;
   --teal: #0f766e;
   --teal-soft: #e6f4f1;
@@ -2318,4 +2318,155 @@ textarea:focus-visible,
 @media (max-width: 420px) {
   .move-card-grid { grid-template-columns: 1fr; }
   .pwa-banner { align-items: stretch; flex-direction: column; }
+}
+
+
+/* ---------- Etapa 5: auditoria estática de acessibilidade ----------
+ * Correções sem trocar a identidade roxa aprovada:
+ * - texto secundário/placeholder com contraste AA (>= 4,5:1);
+ * - títulos de quadro/lista como headings e alvos de renomear >= 44px;
+ * - campos com fonte >= 16px para não disparar zoom automático ao focar;
+ * - reflow em telas estreitas/fonte grande e foco sólido bem visível.
+ */
+.board-heading-title {
+  margin: 0;
+  min-width: 0;
+  font-size: inherit;
+}
+.board-title,
+.column-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.column-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: inherit;
+}
+.column-name {
+  width: 100%;
+}
+.column-header {
+  align-items: flex-start;
+}
+.count-badge {
+  margin-top: 10px;
+}
+
+.search-box input,
+.text-input,
+.card-input,
+.column-name-input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+.column-name-input {
+  min-height: 44px;
+}
+.board-title-input {
+  min-height: 44px;
+}
+
+.calendar-day-outside {
+  opacity: 1;
+  color: var(--muted);
+}
+.calendar-day-outside.calendar-day-selected {
+  color: #fff;
+}
+.agenda-item-done {
+  opacity: 1;
+}
+.label-chip-delete {
+  opacity: 1;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.card:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--violet-dark);
+  outline-offset: 2px;
+}
+/* O input de arquivo é visualmente oculto; o foco aparece no rótulo-botão. */
+.import-backup:focus-within .import-file-button {
+  outline: 3px solid var(--violet-dark);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+.btn,
+.nav-item,
+.agenda-item,
+.template-card {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .screen {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .screen-board .screen-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .template-grid,
+  .focus-custom-grid {
+    grid-template-columns: 1fr;
+  }
+  .agenda-item-top {
+    flex-direction: column;
+  }
+  .calendar-card {
+    padding: 12px;
+  }
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 3px;
+  }
+  .bottom-nav {
+    width: calc(100% - 16px);
+  }
+}
+
+@media (max-width: 340px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .screen-title {
+    font-size: 23px;
+  }
+}
+
+@media (forced-colors: active) {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  .card:focus-visible,
+  [tabindex]:focus-visible {
+    outline-color: Highlight;
+  }
+  .card,
+  .column,
+  .calendar-day,
+  .switch {
+    border: 1px solid CanvasText;
+  }
 }

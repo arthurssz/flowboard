@@ -245,7 +245,7 @@ export function CardDetail({
 
         {!readOnly && lists && lists.length > 0 && currentListId && onMoveCard && (
           <section aria-label="Mover cartão">
-            <h3 className="detail-section">Mover cartão para…</h3>
+            <h2 className="detail-section">Mover cartão para…</h2>
             <div className="move-card-grid">
               <label>
                 <span className="detail-label">Lista de destino</span>
@@ -306,7 +306,7 @@ export function CardDetail({
         )}
 
         <section>
-          <h3 className="detail-section">Etiquetas</h3>
+          <h2 className="detail-section">Etiquetas</h2>
           <div className="label-picker">
             {labels.map((label) => {
               const applied = card.labelIds.includes(label.id);
@@ -409,7 +409,7 @@ export function CardDetail({
         </section>
 
         <section>
-          <h3 className="detail-section">Descrição</h3>
+          <h2 className="detail-section">Descrição</h2>
           <textarea
             className="text-input detail-description"
             placeholder="Detalhes, contexto, links…"
@@ -423,14 +423,14 @@ export function CardDetail({
         </section>
 
         <section>
-          <h3 className="detail-section">
+          <h2 className="detail-section">
             Checklist
             {card.checklist.length > 0 && (
               <span className="detail-section-count">
                 {checklistDone} de {card.checklist.length}
               </span>
             )}
-          </h3>
+          </h2>
           {card.checklist.length > 0 && (
             <div className="progress detail-progress" aria-hidden="true">
               <span style={{ width: `${checklistPercent}%` }} />
@@ -503,12 +503,12 @@ export function CardDetail({
         </section>
 
         <section>
-          <h3 className="detail-section">
+          <h2 className="detail-section">
             Comentários
             {card.comments.length > 0 && (
               <span className="detail-section-count">{card.comments.length}</span>
             )}
-          </h3>
+          </h2>
           <ul className="comment-list">
             {card.comments.map((comment) => (
               <li key={comment.id} className="comment">

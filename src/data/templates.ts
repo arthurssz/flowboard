@@ -1,4 +1,4 @@
-import { dayKeyFromToday } from '../lib/dates';
+import { dayKeyFromToday } from '../lib/dates.ts';
 import {
   emptyCard,
   newId,
@@ -8,7 +8,7 @@ import {
   type Card,
   DEFAULT_BOARD_AUTOMATIONS,
   type Label,
-} from '../types';
+} from '../types.ts';
 
 /**
  * Modelos prontos para criar um quadro novo.

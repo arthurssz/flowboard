@@ -132,7 +132,7 @@ pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
   explícitos; `claim_email_invites` é removida pela `0002`.
 - Histórico: `log_activity` deriva ator/nome da conta, limita tipos,
   mensagem, metadata e taxa; eventos de sistema são reservados ao servidor.
-  Retenção formal ainda é item posterior da Etapa 5/LGPD.
+  A retenção automática `0004` é candidata testada localmente, não aplicada.
 - Perfis/membros: colegas veem nome/avatar e papel, sem e-mail pela lista
   de membros nem grant de leitura do e-mail em `profiles`.
 
@@ -160,9 +160,10 @@ pós-aplicação confirmou a estrutura e a ausência de grants/`EXECUTE` para
   funções legadas reais e faz varredura dinâmica de `EXECUTE` em `public`
   (allowlist canônica para `authenticated`). Também endereça grants
   mínimos, limites básicos do documento, versão controlada pelo servidor,
-  convites/membros/atividade por RPC e e-mail de colegas oculto; tudo isso
-  continua **não aplicado e não comprovado** no ambiente real,
-  DDL autorizado + duas contas + API direta.
+  convites/membros/atividade por RPC e e-mail de colegas oculto. Essa versão
+  ajustada foi autorizada, aplicada e verificada no ambiente real em
+  20/12/2026; o comportamento completo continua **não comprovado** sem duas
+  contas + API direta.
 
 - Convite por e-mail **não envia e-mail** sozinho (isso exigiria um
   serviço de envio): no P0.1 local, a pessoa entra com aquele e-mail, vê o
@@ -207,3 +208,16 @@ Foi autorizada em 20/12/2026 e testada em Postgres descartável sobre schema
 pós-0002 e **aplicada ao Supabase real em 20/12/2026**, após autorização específica e conferência de hash. Reaplicar
 em janela coordenada com a UI de exclusão e verificar depois; matriz com duas
 contas continua pendente.
+
+
+## Estado das migrations
+
+- `0001`: desenho inicial; não considerar aplicada como escrita no projeto
+  real divergente.
+- `0002`: reconciliação ajustada ao inventário real, testada com fixture
+  exata, autorizada, aplicada e verificada em 20/12/2026.
+- `0003`: privacidade/exclusão/limites, testada em Postgres descartável,
+  autorizada, aplicada e verificada em 20/12/2026.
+- `0004`: retenção automática candidata, testada em Postgres descartável e
+  **não aplicada**. Aplicar exige autorização específica, confirmação dos
+  prazos e definição de agendamento.

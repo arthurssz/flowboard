@@ -29,7 +29,7 @@ export const LABEL_COLORS: Record<
   violet: { name: 'Roxo', background: '#f1eafd', foreground: '#6d28d9', dot: '#7c3aed' },
   blue: { name: 'Azul', background: '#e8f0fe', foreground: '#1d4ed8', dot: '#2563eb' },
   teal: { name: 'Verde-petróleo', background: '#e6f4f1', foreground: '#0f766e', dot: '#0f766e' },
-  green: { name: 'Verde', background: '#e7f6ec', foreground: '#15803d', dot: '#16a34a' },
+  green: { name: 'Verde', background: '#e7f6ec', foreground: '#14713a', dot: '#16a34a' },
   pink: { name: 'Rosa', background: '#fdeef4', foreground: '#be185d', dot: '#db2777' },
   slate: { name: 'Cinza', background: '#eef0f4', foreground: '#475569', dot: '#64748b' },
 };

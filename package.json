@@ -27,9 +27,14 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "node --test src/lib/*.test.ts",
+    "test:e2e": "npm run build && node scripts/e2e-demo.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "lint": "npm run typecheck && npm run check:secrets"
+    "check:links": "node scripts/check-links.mjs",
+    "lint": "npm run typecheck && npm run check:secrets && npm run check:links"
   },
   "type": "module",
-  "version": "0.4.0"
+  "version": "0.5.0",
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }

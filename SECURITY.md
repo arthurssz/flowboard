@@ -30,8 +30,13 @@ terceiros em issues públicas.
 - Exclusão completa de conta está disponível no Perfil após a migration
   `0003` testada/aplicada; a exclusão de uma conta real descartável ainda faz
   parte da matriz pendente.
-- Backup/restauração comprovado e canal do titular continuam pendentes antes
-  de abertura pública.
+- Exportação JSON e importação como cópias validadas existem; importação
+  real no aparelho e backup restaurável do banco continuam pendentes.
+- A migration `0004` de retenção automática é candidata testada localmente e
+  não aplicada; canal do titular/segurança continua pendente antes de
+  abertura pública.
+- A versão local 0.5.0 adiciona E2E leve do demo, verificação de links/docs e
+  correções estáticas de acessibilidade, ainda sem publicar nesta fatia.
 
 ## Documentos operacionais
 

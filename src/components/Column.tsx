@@ -65,6 +65,7 @@ export function Column({
       aria-label={list.title}
     >
       <header className="column-header">
+        <h2 className="column-heading">
         {renaming ? (
           <input
             className="column-name-input"
@@ -94,6 +95,7 @@ export function Column({
               {list.title}
             </button>
         )}
+        </h2>
         <span className="count-badge">
           {filtering && list.cards.length !== totalCards
             ? `${list.cards.length} de ${totalCards}`

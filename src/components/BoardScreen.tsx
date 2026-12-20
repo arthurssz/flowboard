@@ -285,6 +285,7 @@ export function BoardScreen({ board, store, currentUser, focusHistory, initialCa
           </svg>
         </button>
         <div className="board-heading">
+          <h1 className="board-heading-title">
           {renamingBoard ? (
             <input
               className="board-title-input"
@@ -320,6 +321,7 @@ export function BoardScreen({ board, store, currentUser, focusHistory, initialCa
               {board.title}
             </button>
           )}
+          </h1>
           <p className="screen-subtitle">
             {totalCards} {totalCards === 1 ? 'tarefa' : 'tarefas'}
             {role ? ` · você é ${ROLE_LABELS[role].toLowerCase()}` : ' · deslize para ver as etapas'}
