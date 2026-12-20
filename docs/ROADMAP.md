@@ -62,7 +62,7 @@ implementação.
 - [x] Auditoria completa de produto, código, segurança e LGPD (20/12/2026)
 - [x] Corrigir documentação e issues para refletir o estado real
 - [x] Reconciliar schema real e app sem apagar dados — P0.1: inventário real refeito em 20/12/2026, migration `0002` ajustada para `activity_log.action/detail`, `boards.updated_by` e funções legadas reais, testada com fixture exata e **aplicada ao Supabase real** com contagens preservadas e verificação de policies/grants/funções
-- [ ] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 implementado e migration aplicada; aguardando publicação/teste real do app
+- [x] Parar de engolir erros em Compartilhar, Atividades e convites — P0.1 publicado e testado no real com uma conta: criar quadro, convidar, revogar, atividades, persistência e exclusão descartável aprovados; falta matriz com duas contas/API
 - [ ] Testar colaboração e RLS com duas contas reais e chamadas diretas à API
 - [ ] Corrigir sincronização, recuperação e risco de perda de dados
 - [ ] Validar limites/estrutura do documento e histórico de atividades
