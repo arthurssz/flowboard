@@ -23,6 +23,38 @@ export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
+const INVITE_TOKEN_RE = /^[0-9a-f]{64}$/;
+
+/**
+ * Extrai o token de convite do valor cru, de uma URL completa
+ * (?invite=TOKEN ou #invite=TOKEN) ou de texto colado ao redor.
+ * Retorna null quando não há token hex de 64 caracteres — a UI
+ * avisa em vez de guardar um valor que nunca vai aceitar.
+ */
+export function extractInviteToken(value: string | null | undefined): string | null {
+  if (!value) return null;
+  let decoded = value.trim();
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    // Valor mal codificado: segue com o texto cru.
+  }
+  const match = decoded.match(/[0-9a-fA-F]{64}/);
+  if (!match) return null;
+  const token = match[0].toLowerCase();
+  return INVITE_TOKEN_RE.test(token) ? token : null;
+}
+
+export function buildInviteLink(
+  origin: string,
+  pathname: string,
+  token: string,
+): string {
+  const clean = extractInviteToken(token);
+  if (!clean) throw new Error('Resposta inválida ao criar convite.');
+  return `${origin}${pathname}?invite=${encodeURIComponent(clean)}`;
+}
+
 export function isValidEmail(value: string): boolean {
   const email = normalizeEmail(value);
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -146,6 +178,9 @@ export function friendlyCollaborationError(error: unknown, fallback: string): st
         ? String((error as { message?: unknown }).message ?? '')
         : '';
   const lower = message.toLowerCase();
+  if (lower.includes('already member') || lower.includes('já participa') || lower.includes('já é membro')) {
+    return 'Esta pessoa já participa do quadro. Para mudar o papel, use a lista de membros.';
+  }
   if (lower.includes('duplicate') || lower.includes('already') || lower.includes('pendente')) {
     return 'Já existe um convite pendente para este e-mail neste quadro.';
   }

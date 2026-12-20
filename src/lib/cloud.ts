@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertValidBoard, validateBoard } from './documentValidation';
 import type { RecoveryItem } from './recovery';
 import {
+  buildInviteLink,
+  extractInviteToken,
   mapActivityRow,
   mapInviteRow,
   mapMemberRow,
@@ -261,11 +263,16 @@ export async function createInvite(
     | Record<string, unknown>
     | undefined;
   const invite = row ? mapInviteRow(row) : null;
-  const token = typeof row?.token === 'string' ? row.token : '';
+  const token =
+    typeof row?.token === 'string' ? extractInviteToken(row.token) : null;
   if (!invite || !token) throw new Error('Resposta inválida ao criar convite.');
   return {
     invite,
-    link: `${window.location.origin}${window.location.pathname}?invite=${token}`,
+    link: buildInviteLink(
+      window.location.origin,
+      window.location.pathname,
+      token,
+    ),
   };
 }
 
@@ -348,8 +355,10 @@ export async function acceptInvite(
   supabase: SupabaseClient,
   token: string,
 ): Promise<string> {
+  const clean = extractInviteToken(token);
+  if (!clean) throw new Error('invalid invite: convite inválido, revogado ou expirado.');
   const { data, error } = await supabase.rpc('accept_board_invite', {
-    p_token: token,
+    p_token: clean,
   });
   if (error) throw error;
   if (typeof data !== 'string') throw new Error('Resposta inválida ao aceitar convite.');

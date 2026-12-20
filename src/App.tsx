@@ -6,6 +6,7 @@ import { usePomodoro } from './hooks/usePomodoro';
 import { formatTimer } from './lib/pomodoro';
 import { getSupabase, isSupabaseConfigured } from './lib/supabase';
 import { deleteMyAccount } from './lib/cloud';
+import { extractInviteToken } from './lib/collaboration';
 import { useBoards } from './store/useBoards';
 import { useCloudBoards } from './store/useCloudBoards';
 import type { Screen, Session } from './types';
@@ -48,6 +49,40 @@ function ScreenLoading() {
  *   até a pessoa entrar com Google e confirmar explicitamente o
  *   aceite. O token sai da barra de endereço na hora.
  */
+
+/**
+ * Lê ?invite=TOKEN (ou #invite=TOKEN), guarda o token validado na
+ * aba e tira o segredo da barra de endereço. Retorna null sem
+ * convite ou com token malformado — nunca guarda valor inválido.
+ */
+function captureInviteFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(
+    window.location.hash.replace(/^#/, ''),
+  );
+  const raw = params.get('invite') ?? hashParams.get('invite');
+  if (!raw) return null;
+  const token = extractInviteToken(raw);
+  params.delete('invite');
+  hashParams.delete('invite');
+  const query = params.toString();
+  const hash = hashParams.toString();
+  window.history.replaceState(
+    null,
+    '',
+    window.location.pathname +
+      (query ? `?${query}` : '') +
+      (hash ? `#${hash}` : ''),
+  );
+  if (!token) return null;
+  try {
+    sessionStorage.setItem(PENDING_INVITE_KEY, token);
+  } catch {
+    // Sem storage, o token vive só no estado desta aba.
+  }
+  return token;
+}
+
 export default function App() {
   const localStore = useBoards();
   const [session, setSession] = useState<Session | null>(null);
@@ -55,20 +90,9 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(isSupabaseConfigured);
   const [pendingInvite, setPendingInvite] = useState<string | null>(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get('invite');
-      if (token) {
-        sessionStorage.setItem(PENDING_INVITE_KEY, token);
-        params.delete('invite');
-        const query = params.toString();
-        window.history.replaceState(
-          null,
-          '',
-          window.location.pathname + (query ? `?${query}` : ''),
-        );
-        return token;
-      }
-      return sessionStorage.getItem(PENDING_INVITE_KEY);
+      const captured = captureInviteFromUrl();
+      if (captured) return captured;
+      return extractInviteToken(sessionStorage.getItem(PENDING_INVITE_KEY));
     } catch {
       return null;
     }
@@ -151,6 +175,31 @@ export default function App() {
     return () => {
       cancelled = true;
       unsubscribe?.();
+    };
+  }, []);
+
+
+  // Link aberto com o app já carregado (sem reload) também captura:
+  // voltar/avançar, focar a aba ou voltar para ela relê a URL.
+  useEffect(() => {
+    const recapture = () => {
+      try {
+        const captured = captureInviteFromUrl();
+        if (captured) {
+          setPendingInvite(captured);
+          setInviteNotice(null);
+        }
+      } catch {
+        // URL ilegível não pode derrubar o app.
+      }
+    };
+    window.addEventListener('popstate', recapture);
+    window.addEventListener('focus', recapture);
+    document.addEventListener('visibilitychange', recapture);
+    return () => {
+      window.removeEventListener('popstate', recapture);
+      window.removeEventListener('focus', recapture);
+      document.removeEventListener('visibilitychange', recapture);
     };
   }, []);
 

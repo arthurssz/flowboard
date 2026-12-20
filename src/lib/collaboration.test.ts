@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  buildInviteLink,
   collaborationError,
+  extractInviteToken,
   collaborationLoading,
   collaborationReady,
   friendlyCollaborationError,
@@ -88,4 +90,40 @@ test('criação de quadro não usa RETURNING antes da membership existir', () =>
   assert.match(insert, /\.insert\(\{/);
   assert.doesNotMatch(insert, /\.insert\(\{[\s\S]*?\}\)\s*\.select/);
   assert.match(insert, /\.select\('version'\)[\s\S]*\.eq\('id', board\.id\)/);
+});
+
+test('token de convite é extraído de link, hash e valor cru', () => {
+  const token = 'a'.repeat(64);
+  assert.equal(extractInviteToken(token), token);
+  assert.equal(extractInviteToken(token.toUpperCase()), token);
+  assert.equal(
+    extractInviteToken(`https://flowboard-souza.pages.dev/?invite=${token}`),
+    token,
+  );
+  assert.equal(
+    extractInviteToken(`https://exemplo.com/#invite=${token}&x=1`),
+    token,
+  );
+  assert.equal(extractInviteToken('  ' + token + '  '), token);
+  assert.equal(extractInviteToken('curto'), null);
+  assert.equal(extractInviteToken(null), null);
+  assert.equal(
+    buildInviteLink('https://exemplo.com', '/', token.toUpperCase()),
+    `https://exemplo.com/?invite=${token}`,
+  );
+  assert.throws(() => buildInviteLink('https://exemplo.com', '/', 'x'));
+});
+
+test('erro de já membro não vira convite pendente duplicado', () => {
+  assert.match(
+    friendlyCollaborationError(
+      new Error('already member: esta pessoa já participa do quadro.'),
+      'fallback',
+    ),
+    /já participa/,
+  );
+  assert.match(
+    friendlyCollaborationError(new Error('duplicate invite: pendente'), 'fallback'),
+    /pendente/,
+  );
 });
